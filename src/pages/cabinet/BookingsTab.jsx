@@ -472,8 +472,8 @@ export default function BookingsTab({ user, profile, bookingsData }) {
                   onChange={e => setReviewDraft(d => ({ ...d, text: e.target.value }))}
                   style={{width:'100%',boxSizing:'border-box',borderRadius:10,padding:'8px 10px',fontSize:13,fontFamily:'inherit',resize:'vertical',background:'var(--bg, transparent)',color:'var(--text)',border:'1px solid rgba(127,127,127,0.3)'}}/>
                 <div style={{display:'flex',gap:8,marginTop:8}}>
-                  <button onClick={() => setReviewDraft(null)} style={{flex:1,padding:'9px 0',borderRadius:10,border:'1px solid rgba(127,127,127,0.3)',background:'transparent',color:'var(--dim)',fontFamily:'inherit',fontWeight:700,cursor:'pointer'}}>Скасувати</button>
-                  <button disabled={!reviewDraft.rating || reviewSaving} onClick={() => submitReview(b)} style={{flex:2,padding:'9px 0',borderRadius:10,border:'none',background:'#fbbf24',color:'#1a1203',fontFamily:'inherit',fontWeight:800,cursor:'pointer',opacity:!reviewDraft.rating || reviewSaving ? 0.5 : 1}}>{reviewSaving ? 'Надсилаємо…' : 'Надіслати відгук'}</button>
+                  <button onClick={() => setReviewDraft(null)} style={{flex:'1 1 0',minWidth:0,padding:'9px 0',borderRadius:10,border:'1px solid rgba(127,127,127,0.3)',background:'transparent',color:'var(--dim)',fontFamily:'inherit',fontWeight:700,cursor:'pointer'}}>Скасувати</button>
+                  <button disabled={!reviewDraft.rating || reviewSaving} onClick={() => submitReview(b)} style={{flex:'1 1 0',minWidth:0,padding:'9px 0',borderRadius:10,border:'none',background:'#fbbf24',color:'#1a1203',fontFamily:'inherit',fontWeight:800,cursor:'pointer',opacity:!reviewDraft.rating || reviewSaving ? 0.5 : 1}}>{reviewSaving ? 'Надсилаємо…' : 'Надіслати відгук'}</button>
                 </div>
               </div>
             )
@@ -501,7 +501,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
           )}
           {!isPast && b.status !== 'cancelled' && cancelLocked && cancelAllowed && (
             <div className="booking-meta" style={{ color: 'var(--dim)', marginTop: 4 }}>
-              <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="hourglass" size={16}/>Скасування — не пізніше ніж за {cancelCutoff} год</span>
+              <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="hourglass" size={16}/>{`Скасування — не пізніше ніж за ${cancelCutoff} год`}</span>
             </div>
           )}
           {!isPast && b.status !== 'cancelled' && (

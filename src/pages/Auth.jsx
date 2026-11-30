@@ -504,8 +504,9 @@ export default function Auth({ user, profile, onProfileSaved }) {
             <h1 className="auth-h1">Введи свій <span className="acc">телефон</span></h1>
             <p className="auth-sub">Надішлемо SMS-код для підтвердження.</p>
             {inAppBrowser && (
-              <div style={{background:'#fff3cd',border:'1px solid #ffc107',borderRadius:10,padding:'10px 14px',marginBottom:12,fontSize:13,color:'#856404',lineHeight:1.5}}>
-                <span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="warn" size={18}/>Viber-браузер може блокувати SMS. Відкрий у <b>Safari</b> або скористайся <b>Email</b>.</span>
+              <div style={{display:'flex',alignItems:'flex-start',gap:10,marginBottom:12,padding:'12px 14px',borderRadius:14,border:'1px solid var(--border)',borderLeft:'3px solid var(--gold)',background:'var(--surface)',fontSize:12.5,lineHeight:1.55,color:'var(--dim)'}}>
+                <span style={{flexShrink:0,display:'inline-flex'}}><MetalIcon name="warn" size={18}/></span>
+                <span>Viber-браузер може блокувати SMS. Відкрий у <b style={{color:'var(--text)'}}>Safari</b> або скористайся <b style={{color:'var(--text)'}}>Email</b>.</span>
               </div>
             )}
             <div className="phone-card">

@@ -5,7 +5,7 @@
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
 }
 .cfm-box {
-  width: 100%; box-sizing: border-box; padding: 20px 18px 18px; text-align: center;
+  width: 100%; max-width: 420px; box-sizing: border-box; padding: 20px 18px 18px; text-align: center;
   background: var(--surface); color: var(--text);
   border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
 }

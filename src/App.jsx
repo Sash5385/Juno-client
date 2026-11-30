@@ -119,7 +119,7 @@ function InstallPrompt({ active }) {
 
   return (
     <div style={{
-      position:'fixed', left:12, right:12, bottom:'calc(env(safe-area-inset-bottom,0px) + 100px)', zIndex:210,
+      position:'fixed', left:12, right:12, bottom:'calc(env(safe-area-inset-bottom,0px) + 100px)', zIndex:210, maxWidth:460, marginInline:'auto',
       background:'var(--surface)', border:'1px solid var(--border)', borderRadius:18, padding:'14px 16px',
       boxShadow:'0 12px 36px rgba(0,0,0,0.5)', maxHeight:'calc(100dvh - 170px)', overflowY:'auto',
     }}>
@@ -140,13 +140,13 @@ function InstallPrompt({ active }) {
       <div style={{display:'flex', gap:8, marginTop:12}}>
         {deferredPrompt && (
           <button onClick={install} style={{
-            flex:1, padding:'10px 14px', borderRadius:12, border:'none', cursor:'pointer',
+            flex:'1 1 0', padding:'10px 14px', borderRadius:12, border:'none', cursor:'pointer',
             fontSize:13, fontWeight:800, color:'var(--on-accent, #fff)',
             background:'linear-gradient(145deg,var(--acc-hi),var(--accent))',
           }}>Встановити</button>
         )}
         <button onClick={() => snooze(ios && !deferredPrompt ? 30 : 7)} style={{
-          flex: deferredPrompt ? 0 : 1, padding:'10px 14px', borderRadius:12, border:'1px solid var(--border)', cursor:'pointer',
+          flex:'1 1 0', padding:'10px 14px', borderRadius:12, border:'1px solid var(--border)', cursor:'pointer',
           fontSize:13, fontWeight:700, color:'var(--dim)', background:'transparent', whiteSpace:'nowrap',
         }}>{ios && !deferredPrompt ? 'Зрозуміло' : 'Пізніше'}</button>
       </div>
@@ -173,7 +173,7 @@ function InstallBanner() {
 
   return (
     <div style={{
-      position:'fixed', left:12, right:12, bottom:'calc(env(safe-area-inset-bottom,0px) + 76px)', zIndex:200,
+      position:'fixed', left:12, right:12, bottom:'calc(env(safe-area-inset-bottom,0px) + 76px)', zIndex:200, maxWidth:460, marginInline:'auto',
       background:'var(--surface)', border:'1px solid var(--border)', borderRadius:16, padding:'12px 14px',
       boxShadow:'0 10px 30px rgba(0,0,0,0.4)',
       display:'flex', alignItems:'center', gap:10,

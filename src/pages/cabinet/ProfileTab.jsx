@@ -343,7 +343,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
               Щоб підтвердити, введіть слово <b style={{color:"var(--text)"}}>ВИДАЛИТИ</b>.
             </div>
             <input value={delText} onChange={e => setDelText(e.target.value)} placeholder="ВИДАЛИТИ" className="edit-input" style={{marginBottom:10}}/>
-            <div style={{display:"flex",gap:8}}>
+            <div className="modal-footer">
               <button className="pf-btn pf-btn--danger-solid" onClick={handleDeleteAccount} disabled={deleting || ![ "ВИДАЛИТИ", tr("ВИДАЛИТИ").toUpperCase() ].includes(delText.trim().toUpperCase())}>
                 {deleting ? "Видалення…" : "Видалити"}
               </button>
