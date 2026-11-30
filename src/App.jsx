@@ -29,6 +29,7 @@ import { DEMO, DEMO_IID, DEMO_SLUG } from './demo/demoMode'
 
 // Сторінки вантажимо ліниво: на старті — лише потрібна, решта окремими файлами (швидший перший показ)
 const Auth = lazy(() => import('./pages/Auth'))
+import PasskeyOffer from './PasskeyOffer'
 // Кабінет — найчастіша сторінка (повернення вже залогінених клієнтів): починаємо качати його одразу,
 // паралельно з перевіркою входу, а не після неї — без «водоспаду» запитів.
 const loadCabinet = () => import('./pages/Cabinet')
@@ -473,6 +474,7 @@ export default function App() {
   return (
     <LicenseContext.Provider value={{ readOnly: licenseReadOnly }}>
     <>
+    {user && profile && <PasskeyOffer/>}
     <Suspense fallback={<PageFallback/>}>
     <Routes>
       {/* Лендінг — тільки для не авторизованих */}

@@ -10,6 +10,8 @@ import { APP_VERSION } from "../../version.js";
 import { auth } from "../../firebase/config";
 import { getCurrentIid } from "../../firebase/db";
 import { signOut } from "../../firebase/auth";
+import PasskeySettings from "../../PasskeySettings";
+import { skipAutoPasskeyOnce } from "../../passkeys";
 import { useSalonMode } from "../../hooks/useSalonMode";
 import PhotoCropModal from "./PhotoCropModal";
 import ConfirmDialog from "./ConfirmDialog";
@@ -128,6 +130,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const handleLogout = async () => {
     setLogoutOpen(false);
+    skipAutoPasskeyOnce();
     try { await signOut(); } catch { /* ігноруємо */ }
     window.location.href = import.meta.env.BASE_URL || "/";
   };
@@ -332,6 +335,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
       </button>
 
       <div className="pf-account">
+        <PasskeySettings/>
         <button className="pf-btn" onClick={() => setLogoutOpen(true)}>Вийти з акаунта</button>
         {!delOpen ? (
           <button className="pf-btn pf-btn--danger" onClick={() => setDelOpen(true)}>Видалити акаунт</button>

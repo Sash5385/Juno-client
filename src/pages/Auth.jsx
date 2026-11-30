@@ -13,6 +13,8 @@ import './Auth.css'
 import { getCountry } from '../phoneCountries'
 import CountrySelect from '../CountrySelect'
 import { MetalIcon } from '../MetalIcon'
+import { auth } from '../firebase/config'
+import { passkeysSupported, loginWithPasskey, passkeyErrorText, shouldAutoPasskey } from '../passkeys'
 
 const iosDevice = isIOSDevice()
 const inAppBrowser = isInAppBrowser()
@@ -284,6 +286,25 @@ export default function Auth({ user, profile, onProfileSaved }) {
     }
   }
 
+  // ─── FACE ID / ВІДБИТОК (passkey) ─────────────────────
+  const [pkLoading, setPkLoading] = useState(false)
+  const [pkError, setPkError] = useState('')
+  const handlePasskeySignIn = async () => {
+    setPkError('')
+    setPkLoading(true)
+    try {
+      await loginWithPasskey()
+      await completeGoogleSignIn(auth.currentUser)
+    } catch (e) {
+      const m = passkeyErrorText(e)
+      if (m) setPkError(m)
+    } finally {
+      setPkLoading(false)
+    }
+  }
+  // Face ID увімкнено на цьому пристрої: одразу пропонуємо при відкритті екрана входу (відмова — тиха)
+  useEffect(() => { if (!user && shouldAutoPasskey()) handlePasskeySignIn() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleGoogleSignIn = async () => {
     setGoogleError('')
     setGoogleLoading(true)
@@ -459,6 +480,29 @@ export default function Auth({ user, profile, onProfileSaved }) {
             })}
           </div>
 
+          {/* Face ID / відбиток */}
+          {passkeysSupported() && !inAppBrowser && (
+            <div style={{marginBottom:8}}>
+              <button
+                onClick={handlePasskeySignIn}
+                disabled={pkLoading}
+                style={{
+                  display:'flex',alignItems:'center',justifyContent:'center',gap:10,
+                  width:'100%',padding:'12px 0',borderRadius:14,border:'1px solid var(--auth-bd, rgba(255,255,255,0.18))',
+                  background:'var(--auth-bg, rgba(255,255,255,0.09))',backdropFilter:'blur(18px)',WebkitBackdropFilter:'blur(18px)',cursor:'pointer',fontSize:15,fontWeight:600,
+                  color:'var(--text)',boxShadow:'none',transition:'all .15s'
+                }}
+              >
+                {pkLoading ? (
+                  <span style={{fontSize:14,color:'var(--dim)'}}>Завантаження...</span>
+                ) : (<>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v2"/><path d="M8 11a4 4 0 0 1 8 0v3a10 10 0 0 1-2 6"/><path d="M12 11v4a6 6 0 0 1-1 3"/><path d="M5 14v2a10 10 0 0 0 1 4"/></svg>
+                  Увійти за Face ID / відбитком
+                </>)}
+              </button>
+              {pkError && <div className="auth-error" style={{marginTop:8}}>{pkError}</div>}
+            </div>
+          )}
           {/* Google */}
           {iosStandalone && (
             <div style={{marginBottom:12,padding:'12px 14px',borderRadius:14,border:'1px solid var(--border)',background:'var(--surface)',fontSize:12.5,lineHeight:1.55,color:'var(--dim)'}}>
