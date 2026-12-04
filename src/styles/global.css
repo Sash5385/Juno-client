@@ -171,3 +171,8 @@ button { font-family: inherit; touch-action: manipulation; }
   .win-cols.win-gap{display:block}
   .win-cols.win-gap>*{margin-bottom:10px}
 }
+
+/* Нативні списки (select): застосунок завжди темний — без цього Android показував білий фон із білим текстом */
+select { color-scheme: dark; }
+select option, select optgroup { background-color: #141a26; color: #e8edf6; }
+input[type="date"], input[type="time"] { color-scheme: dark; }
