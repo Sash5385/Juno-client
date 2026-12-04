@@ -1091,7 +1091,18 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                               <div className="slot-price" style={{fontSize:11, fontWeight:700}}>{money(slot.totalPrice)}</div>
                             )}
                             {isGroup && (
-                              <div style={{fontSize:11, fontWeight:700, color:'var(--info)'}}><span style={{display:'inline-flex',alignItems:'center',gap:4}}><MetalIcon name="users" size={16}/>{slot.joinGroup ? seatsLabel(slot.groupLeft) : `до ${capacityOf(selectedService)}`}</span></div>
+                              (() => {
+                                // Останні 1–2 місця в групі — підсвічуємо, щоб клієнт не відкладав запис
+                                const few = slot.joinGroup && slot.groupLeft > 0 && slot.groupLeft <= 2
+                                return (
+                                  <div style={{fontSize:11, fontWeight:800, color: few ? '#fb923c' : 'var(--info)', ...(few ? {background:'rgba(251,146,60,.16)', border:'1px solid rgba(251,146,60,.45)', borderRadius:8, padding:'1px 6px'} : {})}}>
+                                    <span style={{display:'inline-flex',alignItems:'center',gap:4}}>
+                                      {few ? '🔥' : <MetalIcon name="users" size={16}/>}
+                                      {few ? seatsLabel(slot.groupLeft) : slot.joinGroup ? seatsLabel(slot.groupLeft) : `до ${capacityOf(selectedService)}`}
+                                    </span>
+                                  </div>
+                                )
+                              })()
                             )}
                           </div>
                         )}
