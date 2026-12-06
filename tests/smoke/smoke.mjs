@@ -48,17 +48,11 @@ if (kind === "client") {
   const sizes = await page.$$eval(".cab-icon-btn", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
   check("top bar .cab-icon-btn all >= 32px", sizes.length > 0 && sizes.every(([w, h]) => w >= 32 && h >= 32), JSON.stringify(sizes));
 
-  // (2) Профіль → «Оформлення»: рівно 3 палітри, клік по «Неон-ніч» ставить data-palette="neon"
+  // (2) Профіль: один стиль «Туман» — перемикача палітр немає, data-palette="fog"
   await page.locator('button[aria-label="Профіль"]').first().click();
   await page.waitForTimeout(700);
-  const tiles = page.locator(".profile-section", { hasText: "Оформлення" }).first().locator(".edit-tiles").first().locator(".edit-tile");
-  const names = (await tiles.allInnerTexts()).map((t) => t.trim());
-  check("profile: 3 palette tiles", names.length === 3 && ["Стандартна", "Неон-ніч", "Океан"].every((n, i) => names[i] === n), JSON.stringify(names));
-  if (names.length === 3) {
-    await tiles.nth(1).click();
-    await page.waitForTimeout(300);
-    check('palette click sets html[data-palette="neon"]', (await page.evaluate(() => document.documentElement.dataset.palette)) === "neon");
-  }
+  check("profile: no palette picker", (await page.locator(".profile-section", { hasText: "Оформлення" }).count()) === 0);
+  check('html[data-palette="fog"]', (await page.evaluate(() => document.documentElement.dataset.palette)) === "fog");
 
   // (3) Записатись: перший доступний день; «Зайняті (N)» розкриває додаткові слоти
   await page.locator(".botnav-fab").click();
