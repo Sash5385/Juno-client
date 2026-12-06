@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { MetalIcon } from '../../MetalIcon'
 import { subscribeNotifications, clearNotification, clearAllNotifications } from '../../firebase/db'
+import { subscribeTelegramBot, subscribeTelegramLink, newTelegramCode, saveTelegramCode, unlinkTelegram } from '../../firebase/telegram'
+import { DEMO } from '../../demo/demoMode'
 import './NotifTab.css'
 
 function fmtTs(ts) {
@@ -33,6 +35,38 @@ const TYPE_META = {
   system:              { icon: 'bell', label: 'Системне',     accent: 'dim'   },
 }
 
+// Картка «Нагадування в Telegram»: бот не налаштований (немає tg_bot/username) або демо — не показуємо
+function TelegramCard({ uid }) {
+  const [bot, setBot] = useState(null)
+  const [link, setLink] = useState(null)
+  const [code, setCode] = useState(newTelegramCode)
+  useEffect(() => (DEMO ? undefined : subscribeTelegramBot(setBot)), [])
+  useEffect(() => (DEMO || !uid ? undefined : subscribeTelegramLink(uid, setLink)), [uid])
+  if (DEMO || !bot || !uid) return null
+  if (link?.chatId) return (
+    <div className="notif-card notif-accent-green notif-tg">
+      <div className="notif-left"><MetalIcon name="check" size={38} square color={ACC_COLOR.green}/></div>
+      <div className="notif-body">
+        <div className="notif-title">Telegram підключено</div>
+        <div className="notif-text">Нагадування про записи надходять у Telegram</div>
+      </div>
+      <button className="notif-tg-btn notif-tg-off" onClick={() => unlinkTelegram(uid).catch(() => {})}>Відключити</button>
+    </div>
+  )
+  // Код пишемо в момент натискання (без await — посилання відкривається одразу, бот отримає /start за кілька секунд)
+  const onConnect = () => { saveTelegramCode(uid, code).catch(() => {}); setTimeout(() => setCode(newTelegramCode()), 1000) }
+  return (
+    <div className="notif-card notif-accent-blue notif-tg">
+      <div className="notif-left"><MetalIcon name="bell" size={38} square color={ACC_COLOR.blue}/></div>
+      <div className="notif-body">
+        <div className="notif-title">Нагадування в Telegram</div>
+        <div className="notif-text">Отримуйте нагадування про записи в Telegram — надійніше за push</div>
+      </div>
+      <a className="notif-tg-btn" href={`https://t.me/${bot}?start=${code}`} target="_blank" rel="noopener noreferrer" onClick={onConnect}>Підключити</a>
+    </div>
+  )
+}
+
 export default function NotifTab({ user, onSeen }) {
   const [notifications, setNotifications] = useState([])
 
@@ -49,6 +83,7 @@ export default function NotifTab({ user, onSeen }) {
 
   return (
     <div className="notif-tab fade-up">
+      <TelegramCard uid={user?.uid}/>
       {notifications.length === 0 && (
         <div className="notif-empty">
           <div className="notif-empty-icon"><MetalIcon name="bell" size={56}/></div>

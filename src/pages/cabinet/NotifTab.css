@@ -113,3 +113,20 @@
 /* ─── LIGHT THEME ──────────────────────────────────────────────── */
 
 /* ─── «Метал + глянець» іконка типу події ─────────────────────── */
+
+/* Картка Telegram-бота */
+.notif-tg { align-items: center; margin-bottom: 10px; }
+.notif-tg-btn {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: none;
+  background: #229ED9;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.notif-tg-btn.notif-tg-off { background: rgba(255,255,255,0.14); }
