@@ -4,6 +4,7 @@ import { subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability } f
 import { getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay, formatDateLabel } from '../utils/date'
 import { useTheme } from '../hooks/useTheme'
 import './cabinet/BookTab.css'
+import './Landing.css'
 import { MetalIcon } from '../MetalIcon'
 
 export default function PublicSchedule({ onBook }) {
@@ -95,49 +96,31 @@ export default function PublicSchedule({ onBook }) {
   const nextMonth = () => setViewMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))
 
   return (
-    <div style={{ maxWidth: 480, margin: '0 auto', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 16, paddingRight: 16, paddingBottom: 80, overflowX: 'hidden' }}>
+    <div className="pub-screen ps-page">
 
       {/* HEADER */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 0 8px', gap:8 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0, flex:1 }}>
-          <button
-            onClick={() => navigate(-1)}
-            aria-label="Назад"
-            style={{ width:34, height:34, borderRadius:10, background:'var(--surface)', border:'none',
-              cursor:'pointer', color:'var(--text)', display:'flex', alignItems:'center', justifyContent:'center',
-              boxShadow:'var(--shadow)', flexShrink:0 }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <div style={{ minWidth:0 }}>
-            <div style={{ fontWeight:900, fontSize:18, color:'var(--text)', lineHeight:1.1, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>Juno</div>
-            <div style={{ fontSize:11, color:'var(--dim)', marginTop:1 }}>Онлайн-запис</div>
+      <header className="pub-bar">
+        <div className="pub-bar-row">
+          <div className="pub-bar-l">
+            <button className="pub-ico" onClick={() => navigate(-1)} aria-label="Назад">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button className="pub-ico" onClick={() => window.location.reload()} aria-label="Оновити">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+            </button>
+          </div>
+          <div className="pub-bar-title">Juno</div>
+          <div className="pub-bar-r">
+            <button className="fg-btn fg-btn--primary fg-btn--sm" onClick={() => navigate('/auth')}>Увійти</button>
           </div>
         </div>
-        <div style={{ display:'flex', gap:6, alignItems:'center', flexShrink:0 }}>
-          <button
-            onClick={() => window.location.reload()}
-            aria-label="Оновити"
-            style={{ width:34, height:34, borderRadius:10, background:'var(--surface)', border:'none',
-              cursor:'pointer', color:'var(--text)', display:'flex', alignItems:'center', justifyContent:'center',
-              boxShadow:'var(--shadow)' }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="23 4 23 10 17 10"/>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-            </svg>
-          </button>
-          <button
-            onClick={() => navigate('/auth')}
-            style={{ height:34, padding:'0 12px', borderRadius:10,
-              background:'linear-gradient(165deg,var(--acc-hi),var(--accent))', border:'none',
-              color:'white', fontSize:13, fontWeight:700, cursor:'pointer',
-              boxShadow:'0 3px 10px rgba(255,90,60,0.4)', flexShrink:0 }}
-          >
-            Увійти
-          </button>
-        </div>
-      </div>
+      </header>
+
+      <div className="fg-page pub-body">
+      <div className="fg-muted fg-center">Онлайн-запис</div>
 
       {/* 1. ТИП УРОКУ */}
       <div className="section-title">1. Тип запису</div>
@@ -204,11 +187,9 @@ export default function PublicSchedule({ onBook }) {
             4. Час ({formatDateLabel(selectedDate)})
           </div>
           {loading ? (
-            <div style={{ textAlign:'center', padding:'24px' }}>
-              <div className="spinner" style={{ margin:'0 auto' }} />
-            </div>
+            <div className="pub-spinner-wrap"><div className="spinner" /></div>
           ) : slotsList.length === 0 ? (
-            <div style={{ textAlign:'center', padding:'24px', color:'var(--dim)', fontSize:'13px' }}>
+            <div className="fg-muted fg-center" style={{ padding: 'var(--sp-6) 0' }}>
               На цю дату немає слотів
             </div>
           ) : (
@@ -226,7 +207,7 @@ export default function PublicSchedule({ onBook }) {
                       title={slot.lunchBlocked ? 'Обідня перерва' : slot.overlapBlocked ? 'Перетин з іншим записом' : undefined}
                     >
                       <div className="slot-time">{slot.time}</div>
-                      {slot.lunchBlocked && <div style={{fontSize:11, opacity:0.5}}>обід</div>}
+                      {slot.lunchBlocked && <div style={{fontSize:'var(--fs-xs)', opacity:0.5}}>обід</div>}
                     </button>
                   )
                 })}
@@ -243,14 +224,14 @@ export default function PublicSchedule({ onBook }) {
       {/* CTA */}
       {selectedTime && (
         <button
-          className="btn-primary"
-          style={{ marginTop: 16 }}
+          className="fg-btn fg-btn--primary"
           onClick={() => onBook({ serviceType, duration, date: formatDateYMD(selectedDate), time: selectedTime })}
         >
           Записатись на {formatDateYMD(selectedDate).slice(-5).split('-').reverse().join('.')} о {selectedTime} →
         </button>
       )}
 
+      </div>
     </div>
   )
 }

@@ -9,6 +9,7 @@ import { useTheme } from '../hooks/useTheme'
 import { useToast } from '../hooks/useToast'
 import { normalizePhone, formatPhone } from '../utils/format'
 import { consumeRedirectAfterLogin } from '../utils/redirectAfterLogin'
+import './Landing.css'
 import './Auth.css'
 import { getCountry } from '../phoneCountries'
 import CountrySelect from '../CountrySelect'
@@ -418,113 +419,101 @@ export default function Auth({ user, profile, onProfileSaved }) {
     <div className="auth-page">
 
       {/* TOP BAR */}
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 0'}}>
-        <div style={{display:'flex',gap:6}}>
-          {step === 'sms'
-            ? <button className="back-btn back-btn--metal" aria-label="Назад" onClick={()=>{setStep('phone');resetRecaptcha()}}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <header className="pub-bar">
+        <div className="pub-bar-row">
+          <div className="pub-bar-l">
+            {step === 'sms'
+              ? <button className="pub-ico" aria-label="Назад" onClick={()=>{setStep('phone');resetRecaptcha()}}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+              : step !== 'survey'
+                ? <button className="pub-ico" aria-label="Назад" onClick={() => nav(-1)}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                : <button className="pub-ico" onClick={handleChangeAccount} aria-label="Змінити акаунт">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+            }
+            {step !== 'survey' && (
+              <button className="pub-ico" aria-label="Вперед" onClick={() => nav(1)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
               </button>
-            : step !== 'survey'
-              ? <button className="back-btn back-btn--metal" aria-label="Назад" onClick={() => nav(-1)}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-              : <button className="back-btn back-btn--metal" onClick={handleChangeAccount} aria-label="Змінити акаунт">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-          }
-          {step !== 'survey' && (
-            <button className="back-btn back-btn--metal" aria-label="Вперед" onClick={() => nav(1)}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            )}
+          </div>
+          <div className="step-indicator">
+            {[0,1,2].map(i => (
+              <div key={i} className={`step-dot ${i===stepNum?'active':i<stepNum?'done':''}`}/>
+            ))}
+          </div>
+          <div className="pub-bar-r">
+            <button className="pub-ico" onClick={() => window.location.reload()} aria-label="Оновити">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
             </button>
-          )}
+          </div>
         </div>
-        <div className="step-indicator">
-          {[0,1,2].map(i => (
-            <div key={i} className={`step-dot ${i===stepNum?'active':i<stepNum?'done':''}`}/>
-          ))}
-        </div>
-        <div style={{display:'flex',gap:6,alignItems:'center'}}>
-          <button className="back-btn back-btn--metal" onClick={() => window.location.reload()} aria-label="Оновити" style={{border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="23 4 23 10 17 10"/>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+      </header>
+
+      <div className="fg-page pub-body">
 
       {/* ── PHONE / EMAIL ── */}
       {step === 'phone' && (
-        <div className="fade-up" style={{display:'flex',flexDirection:'column'}}>
-          <div style={{display:"flex",justifyContent:"flex-end",marginBottom:8}}><LangSwitch/></div>
+        <div className="fade-up auth-step">
           <div className="auth-logo-block">
             <div className="auth-logo-icon"><img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="Juno"/></div>
             <div className="auth-logo-name">Juno</div>
           </div>
 
           {/* Вкладки */}
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,marginBottom:20,background:'var(--auth-bg, rgba(255,255,255,0.07))',border:'1px solid var(--auth-bd, rgba(255,255,255,0.16))',backdropFilter:'blur(18px)',WebkitBackdropFilter:'blur(18px)',borderRadius:14,padding:4}}>
+          <div className="auth-seg">
             {[
-              {id:'sms', label:<span style={{display:'inline-flex',alignItems:'center',gap:6}}><MetalIcon name="phone" size={18}/>SMS</span>},
-              {id:'email-login', label:<span style={{display:'inline-flex',alignItems:'center',gap:6}}><MetalIcon name="mail" size={18}/>Email</span>},
+              {id:'sms', label:<><MetalIcon name="phone" size={18}/>SMS</>},
+              {id:'email-login', label:<><MetalIcon name="mail" size={18}/>Email</>},
             ].map(tab => {
               const isActive = tab.id === 'sms' ? authMode === 'sms' : (authMode === 'email-login' || authMode === 'email-register')
               return (
-                <button key={tab.id} onClick={()=>{setAuthMode(tab.id);setPhoneError('')}} style={{
-                  padding:'9px 0',borderRadius:11,border:'none',cursor:'pointer',fontWeight:700,fontSize:12,
-                  background:isActive?'var(--auth-hi, rgba(255,255,255,0.16))':'transparent',
-                  color:isActive?'var(--text)':'var(--dim)',
-                  boxShadow:'none',transition:'all .15s'
-                }}>{tab.label}</button>
+                <button key={tab.id} className={isActive ? 'on' : ''} onClick={()=>{setAuthMode(tab.id);setPhoneError('')}}>{tab.label}</button>
               )
             })}
           </div>
 
           {/* Face ID / відбиток */}
           {passkeysSupported() && !inAppBrowser && (
-            <div style={{marginBottom:8}}>
+            <div className="auth-step">
               <button
+                className="fg-btn"
                 onClick={handlePasskeySignIn}
                 disabled={pkLoading}
-                style={{
-                  display:'flex',alignItems:'center',justifyContent:'center',gap:10,
-                  width:'100%',padding:'12px 0',borderRadius:14,border:'1px solid var(--auth-bd, rgba(255,255,255,0.18))',
-                  background:'var(--auth-bg, rgba(255,255,255,0.09))',backdropFilter:'blur(18px)',WebkitBackdropFilter:'blur(18px)',cursor:'pointer',fontSize:15,fontWeight:600,
-                  color:'var(--text)',boxShadow:'none',transition:'all .15s'
-                }}
               >
                 {pkLoading ? (
-                  <span style={{fontSize:14,color:'var(--dim)'}}>Завантаження...</span>
+                  <span className="fg-muted">Завантаження...</span>
                 ) : (<>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v2"/><path d="M8 11a4 4 0 0 1 8 0v3a10 10 0 0 1-2 6"/><path d="M12 11v4a6 6 0 0 1-1 3"/><path d="M5 14v2a10 10 0 0 0 1 4"/></svg>
                   Увійти за Face ID / відбитком
                 </>)}
               </button>
-              {pkError && <div className="auth-error" style={{marginTop:8}}>{pkError}</div>}
+              {pkError && <div className="auth-error">{pkError}</div>}
             </div>
           )}
           {/* Google */}
           {iosStandalone && (
-            <div style={{marginBottom:12,padding:'12px 14px',borderRadius:14,border:'1px solid var(--border)',background:'var(--surface)',fontSize:12.5,lineHeight:1.55,color:'var(--dim)'}}>
-              <b style={{color:'var(--text)'}}>Вхід через Google недоступний у встановленому застосунку на iPhone</b> (обмеження iOS).
+            <div className="auth-note">
+              <b>Вхід через Google недоступний у встановленому застосунку на iPhone</b> (обмеження iOS).
               Увійдіть через <b>Email</b> або <b>SMS</b>. Якщо акаунт створено через Google — на вкладці Email натисніть
               «Забули пароль?», і ви зможете задати пароль для цієї ж пошти.
             </div>
           )}
           {!inAppBrowser && !iosStandalone && (
-            <div style={{marginBottom:8}}>
+            <div className="auth-step">
               <button
+                className="fg-btn"
                 onClick={handleGoogleSignIn}
                 disabled={googleLoading}
-                style={{
-                  display:'flex',alignItems:'center',justifyContent:'center',gap:10,
-                  width:'100%',padding:'12px 0',borderRadius:14,border:'1px solid var(--auth-bd, rgba(255,255,255,0.18))',
-                  background:'var(--auth-bg, rgba(255,255,255,0.09))',backdropFilter:'blur(18px)',WebkitBackdropFilter:'blur(18px)',cursor:'pointer',fontSize:15,fontWeight:600,
-                  color:'var(--text)',boxShadow:'none',transition:'all .15s'
-                }}
               >
                 {googleLoading ? (
-                  <span style={{fontSize:14,color:'var(--dim)'}}>Завантаження...</span>
+                  <span className="fg-muted">Завантаження...</span>
                 ) : (<>
                   <svg width="20" height="20" viewBox="0 0 48 48">
                     <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.7 2.5 30.2 0 24 0 14.7 0 6.7 5.5 2.8 13.5l7.8 6.1C12.5 13.2 17.8 9.5 24 9.5z"/>
@@ -535,12 +524,8 @@ export default function Auth({ user, profile, onProfileSaved }) {
                   Увійти через Google
                 </>)}
               </button>
-              {googleError && <div className="auth-error" style={{marginTop:8}}>{googleError}</div>}
-              <div style={{display:'flex',alignItems:'center',gap:10,margin:'14px 0 4px'}}>
-                <div style={{flex:1,height:1,background:'var(--border)'}}/>
-                <span style={{fontSize:12,color:'var(--dim)'}}>або</span>
-                <div style={{flex:1,height:1,background:'var(--border)'}}/>
-              </div>
+              {googleError && <div className="auth-error">{googleError}</div>}
+              <div className="auth-or">або</div>
             </div>
           )}
 
@@ -548,9 +533,9 @@ export default function Auth({ user, profile, onProfileSaved }) {
             <h1 className="auth-h1">Введи свій <span className="acc">телефон</span></h1>
             <p className="auth-sub">Надішлемо SMS-код для підтвердження.</p>
             {inAppBrowser && (
-              <div style={{display:'flex',alignItems:'flex-start',gap:10,marginBottom:12,padding:'12px 14px',borderRadius:14,border:'1px solid var(--border)',borderLeft:'3px solid var(--gold)',background:'var(--surface)',fontSize:12.5,lineHeight:1.55,color:'var(--dim)'}}>
-                <span style={{flexShrink:0,display:'inline-flex'}}><MetalIcon name="warn" size={18}/></span>
-                <span>Viber-браузер може блокувати SMS. Відкрий у <b style={{color:'var(--text)'}}>Safari</b> або скористайся <b style={{color:'var(--text)'}}>Email</b>.</span>
+              <div className="auth-note auth-note--warn">
+                <span><MetalIcon name="warn" size={18}/></span>
+                <span>Viber-браузер може блокувати SMS. Відкрий у <b>Safari</b> або скористайся <b>Email</b>.</span>
               </div>
             )}
             <div className="phone-card">
@@ -566,15 +551,15 @@ export default function Auth({ user, profile, onProfileSaved }) {
                 autoFocus
               />
             </div>
-            <div id="recaptcha-container" style={{marginTop:8}}/>
+            <div id="recaptcha-container"/>
             {iosDevice && phoneInput.length >= getCountry(phoneIso).min && !captchaSolved && (
-              <p style={{fontSize:11,color:'var(--dim)',textAlign:'center',marginTop:4}}>
+              <p className="auth-sub">
                 Відмітьте reCAPTCHA вище щоб продовжити
               </p>
             )}
             {phoneError && <div className="auth-error">{phoneError}</div>}
-            <div style={{marginTop:16}}>
-              <button className="btn-primary" onClick={handleSendCode}
+            <div>
+              <button className="fg-btn fg-btn--primary" onClick={handleSendCode}
                 disabled={sending || phoneInput.length < getCountry(phoneIso).min || (iosDevice && !captchaSolved)}>
                 {sending ? 'Надсилаємо...' : 'Надіслати код →'}
               </button>
@@ -583,12 +568,12 @@ export default function Auth({ user, profile, onProfileSaved }) {
             resetMode ? (<>
               <h1 className="auth-h1">{resetDone ? <>Лист <span className="acc">надіслано</span></> : <>Відновлення <span className="acc">паролю</span></>}</h1>
               {resetDone ? (<>
-                <div style={{textAlign:'center',marginTop:24}}>
-                  <div style={{marginBottom:16}}><MetalIcon name="mail" size={56}/></div>
+                <div className="auth-step pub-center">
+                  <MetalIcon name="mail" size={56}/>
                   <p className="auth-sub">Перевір <b>{resetEmail}</b><br/>і перейди за посиланням у листі.</p>
                 </div>
-                <div style={{marginTop:'auto'}}>
-                  <button className="btn-primary" onClick={()=>{setResetMode(false);setResetDone(false);setResetEmail('')}}>
+                <div>
+                  <button className="fg-btn fg-btn--primary" onClick={()=>{setResetMode(false);setResetDone(false);setResetEmail('')}}>
                     Повернутись →
                   </button>
                 </div>
@@ -600,13 +585,11 @@ export default function Auth({ user, profile, onProfileSaved }) {
                     value={resetEmail} onChange={e=>setResetEmail(e.target.value)} autoFocus inputMode="email"/>
                 </div>
                 {resetError && <div className="auth-error">{resetError}</div>}
-                <div style={{marginTop:16,display:'flex',flexDirection:'column',gap:10}}>
-                  <button className="btn-primary" onClick={handleSendReset} disabled={resetSending||!resetEmail}>
+                <div className="auth-step">
+                  <button className="fg-btn fg-btn--primary" onClick={handleSendReset} disabled={resetSending||!resetEmail}>
                     {resetSending ? 'Надсилаємо...' : 'Надіслати посилання →'}
                   </button>
-                  <button onClick={()=>{setResetMode(false);setResetError('')}} style={{
-                    background:'none',border:'none',color:'var(--dim)',fontSize:13,cursor:'pointer',padding:'6px 0'
-                  }}>← Назад</button>
+                  <button className="auth-link auth-link--dim" style={{height:'var(--ctl-h)'}} onClick={()=>{setResetMode(false);setResetError('')}}>← Назад</button>
                 </div>
               </>)}
             </>) : (<>
@@ -618,31 +601,21 @@ export default function Auth({ user, profile, onProfileSaved }) {
                   value={email} onChange={e=>setEmail(e.target.value)} autoFocus inputMode="email"/>
               </div>
               <div className="field">
-                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}>
-                  <div className="field-label" style={{margin:0}}>Пароль</div>
-                  <button onClick={()=>{setResetMode(true);setResetEmail(email);setResetError('');setResetDone(false)}} style={{
-                    background:'none',border:'none',color:'var(--link, var(--accent))',fontSize:12,cursor:'pointer',fontWeight:700,padding:0
-                  }}>Забули пароль?</button>
+                <div className="field-label-row">
+                  <div className="field-label">Пароль</div>
+                  <button className="auth-link" onClick={()=>{setResetMode(true);setResetEmail(email);setResetError('');setResetDone(false)}}>Забули пароль?</button>
                 </div>
                 <input className="text-input" type="password" placeholder="Ваш пароль"
                   value={password} onChange={e=>setPassword(e.target.value)}
                   onKeyDown={e=>e.key==='Enter'&&handleEmailLogin()}/>
               </div>
               {phoneError && <div className="auth-error">{phoneError}</div>}
-              <div style={{marginTop:16,display:'flex',flexDirection:'column',gap:10}}>
-                <button className="btn-primary" onClick={handleEmailLogin} disabled={sending||!email||!password}>
+              <div className="auth-step">
+                <button className="fg-btn fg-btn--primary" onClick={handleEmailLogin} disabled={sending||!email||!password}>
                   {sending?'Входимо...':'Увійти →'}
                 </button>
-                <div style={{display:'flex',alignItems:'center',gap:12,margin:'4px 0'}}>
-                  <div style={{flex:1,height:1,background:'var(--border)'}}/>
-                  <span style={{fontSize:12,color:'var(--dim)'}}>немає акаунту?</span>
-                  <div style={{flex:1,height:1,background:'var(--border)'}}/>
-                </div>
-                <button onClick={()=>{setAuthMode('email-register');setPhoneError('')}} style={{
-                  background:'var(--surf-lo)',border:'2px solid var(--accent)',borderRadius:14,
-                  color:'var(--link, var(--accent))',fontWeight:700,cursor:'pointer',fontSize:16,padding:'12px 0',
-                  boxShadow:'var(--shadow)',transition:'all .15s'
-                }}>Зареєструватись →</button>
+                <div className="auth-or">немає акаунту?</div>
+                <button className="fg-btn" onClick={()=>{setAuthMode('email-register');setPhoneError('')}}>Зареєструватись →</button>
               </div>
             </>)
           ) : (<>
@@ -660,25 +633,24 @@ export default function Auth({ user, profile, onProfileSaved }) {
                 onKeyDown={e=>e.key==='Enter'&&handleEmailRegister()}/>
             </div>
             {phoneError && <div className="auth-error">{phoneError}</div>}
-            <div style={{marginTop:16}}>
-              <button className="btn-primary" onClick={handleEmailRegister} disabled={sending||!email||!password}>
+            <div>
+              <button className="fg-btn fg-btn--primary" onClick={handleEmailRegister} disabled={sending||!email||!password}>
                 {sending?'Реєструємось...':'Зареєструватись →'}
               </button>
             </div>
-            <p style={{textAlign:'center',fontSize:13,color:'var(--dim)',marginTop:16}}>
+            <p className="auth-foot">
               Вже є акаунт?{' '}
-              <button onClick={()=>{setAuthMode('email-login');setPhoneError('')}} style={{
-                background:'none',border:'none',color:'var(--link, var(--accent))',fontWeight:700,cursor:'pointer',fontSize:13,padding:0
-              }}>Увійти</button>
+              <button className="auth-link" onClick={()=>{setAuthMode('email-login');setPhoneError('')}}>Увійти</button>
             </p>
           </>)}
+          <div className="auth-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
         </div>
       )}
 
       {/* ── SMS ── */}
       {step === 'sms' && (
-        <div className="fade-up" style={{display:'flex',flexDirection:'column'}}>
-          <h1 className="auth-h1" style={{marginTop:16}}>Код з <span className="acc">SMS</span></h1>
+        <div className="fade-up auth-step">
+          <h1 className="auth-h1">Код з <span className="acc">SMS</span></h1>
           <p className="auth-sub">Надіслали на {formatPhone(phone)}</p>
           <div className="code-grid" onClick={()=>codeInputRef.current?.focus()}>
             {Array(6).fill(null).map((_,i)=>(
@@ -704,15 +676,15 @@ export default function Auth({ user, profile, onProfileSaved }) {
             }
           </div>
           {resendCaptchaNeeded && (
-            <div style={{marginTop:12,textAlign:'center'}}>
-              <p style={{fontSize:12,color:'var(--dim)',marginBottom:8}}>Підтвердіть для повторного відправлення</p>
+            <div className="auth-step pub-center">
+              <p className="auth-sub">Підтвердіть для повторного відправлення</p>
               <div id="recaptcha-resend-container" style={{display:'block'}}/>
             </div>
           )}
           {!iosDevice && <div id="recaptcha-resend-container" style={{height:0,overflow:'hidden'}}/>}
           {codeError && <div className="auth-error">{codeError}</div>}
-          <div className="bottom-spacer">
-            <button className="btn-primary" onClick={handleVerifyCode} disabled={verifying||code.length<6}>
+          <div>
+            <button className="fg-btn fg-btn--primary" onClick={handleVerifyCode} disabled={verifying||code.length<6}>
               {verifying?'Перевіряємо...':'Підтвердити →'}
             </button>
           </div>
@@ -721,13 +693,13 @@ export default function Auth({ user, profile, onProfileSaved }) {
 
       {/* ── SURVEY ── */}
       {step === 'survey' && (
-        <div className="fade-up" style={{display:'flex',flexDirection:'column'}}>
-          <h1 className="auth-h1" style={{marginTop:8}}>Розкажи <span className="acc">про себе</span></h1>
+        <div className="fade-up auth-step">
+          <h1 className="auth-h1">Розкажи <span className="acc">про себе</span></h1>
           <p className="auth-sub">{salonOn ? 'Допоможе підібрати послугу' : 'Допоможе підібрати програму навчання'}</p>
           {(user?.email || user?.phoneNumber) && (
-            <p className="auth-sub" style={{marginTop:-6}}>
+            <p className="auth-sub">
               Ви увійшли як <b>{user.email || user.phoneNumber}</b>.{' '}
-              <button onClick={handleChangeAccount} style={{background:'none',border:'none',padding:0,color:'var(--accent)',fontWeight:700,cursor:'pointer',fontSize:'inherit'}}>
+              <button className="auth-link" onClick={handleChangeAccount}>
                 Це не ви? Змінити акаунт
               </button>
             </p>
@@ -742,12 +714,12 @@ export default function Auth({ user, profile, onProfileSaved }) {
             <div className="field-label">Прізвище *</div>
             <input className="text-input" type="text" placeholder="Петренко" value={surname} onChange={e=>{setSurname(e.target.value);setSurveyNameError('')}}/>
           </div>
-          {surveyNameError && <div className="auth-error" style={{marginTop:-8,marginBottom:8}}>{surveyNameError}</div>}
+          {surveyNameError && <div className="auth-error">{surveyNameError}</div>}
 
           {!user?.phoneNumber && (
             <div className="field">
               <div className="field-label">Телефон *</div>
-              <div className="phone-card" style={{marginTop:0}}>
+              <div className="phone-card">
                 <CountrySelect className="phone-code" value={surveyIso} onChange={iso=>{setSurveyIso(iso);setSurveyPhone(v=>v.slice(0,getCountry(iso).max))}}/>
                 <input
                   className="phone-input"
@@ -771,23 +743,24 @@ export default function Auth({ user, profile, onProfileSaved }) {
           </button>
 
           {termsOpen && !termsAgreed && (
-            <div style={{background:'var(--surface)',borderRadius:14,padding:'14px 16px',marginTop:-8,marginBottom:12,boxShadow:'var(--shadow)'}}>
-              <div style={{fontSize:12,lineHeight:1.7,color:'var(--dim)',maxHeight:200,overflowY:'auto'}}>
-                {TERMS_PARAS.map((x,i)=><p key={i} style={{margin:0,marginTop:x.gap?'1.7em':0}}>{x.cut?`Скасування або перенесення запису можливі ${cutWhen}.`:x.t}</p>)}
+            <div className="fg-card">
+              <div className="terms-box">
+                {TERMS_PARAS.map((x,i)=><p key={i} style={{marginTop:x.gap?'1.2em':0}}>{x.cut?`Скасування або перенесення запису можливі ${cutWhen}.`:x.t}</p>)}
               </div>
-              <button className="btn-primary" style={{marginTop:12}} onClick={()=>{setTermsAgreed(true);setTermsOpen(false)}}>
+              <button className="fg-btn fg-btn--primary" onClick={()=>{setTermsAgreed(true);setTermsOpen(false)}}>
                 Погоджуюсь ✓
               </button>
             </div>
           )}
 
-          <div className="bottom-spacer">
-            <button className="btn-primary" onClick={handleSubmitSurvey} disabled={savingProfile||!termsAgreed||!name.trim()||!surname.trim()}>
+          <div>
+            <button className="fg-btn fg-btn--primary" onClick={handleSubmitSurvey} disabled={savingProfile||!termsAgreed||!name.trim()||!surname.trim()}>
               {savingProfile?'Зберігаємо...':'Завершити реєстрацію →'}
             </button>
           </div>
         </div>
       )}
+      </div>
       {ToastEl}
     </div>
   )

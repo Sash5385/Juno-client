@@ -10,6 +10,7 @@ import { salonMasters } from '../salon'
 import { APP_VERSION } from '../version.js'
 import { CURRENCIES } from '../currency'
 import { MetalIcon } from '../MetalIcon'
+import './Landing.css'
 
 const SERVICE_COLORS = {
   green: '#7ed957', yellow: '#f7c948', blue: '#5b9bff', purple: '#c084fc', red: '#ff5a3c',
@@ -51,60 +52,54 @@ export default function SalonPage({ slug }) {
     return () => { alive = false }
   }, [slug])
 
-  const wrap = {
-    minHeight: '100dvh', background: 'var(--bg)', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center',
-    padding: '20px', paddingTop: 'calc(32px + env(safe-area-inset-top, 0px))', paddingBottom: 'calc(32px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box',
-  }
-
-  if (state.loading) return <div style={{ ...wrap, justifyContent: 'center' }}><div className="spinner" /></div>
+  if (state.loading) return <div className="pub-screen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="spinner" /></div>
   if (!state.salon) {
     return (
-      <div style={{ ...wrap, justifyContent: 'center', textAlign: 'center' }}>
-        <div style={{ marginBottom: 12 }}><MetalIcon name="link" size={48}/></div>
-        <p>Салон не знайдено. Перевірте посилання.</p>
+      <div className="pub-screen" style={{ display: 'flex', alignItems: 'center' }}>
+        <div className="fg-page pub-center">
+          <MetalIcon name="link" size={48}/>
+          <p className="fg-text" style={{ margin: 0 }}>Салон не знайдено. Перевірте посилання.</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div style={wrap}>
-      <div style={{ width: '100%', maxWidth: 560 }}>
-        <h1 style={{ fontSize: 26, fontWeight: 900, margin: '0 0 4px', textAlign: 'center' }}>{state.salon.name}</h1>
-        <p style={{ margin: '0 0 20px', textAlign: 'center', color: 'var(--dim)', fontSize: 14 }}>Оберіть майстра й запишіться онлайн</p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {state.masters.map(m => (
-            <div key={m.iid} style={{
-              background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, padding: 14, boxShadow: 'var(--shadow)',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                {m.photo
-                  ? <img src={m.photo} alt="" style={{ width: 56, height: 56, borderRadius: 16, objectFit: 'cover', flexShrink: 0 }} />
-                  : <MetalIcon square size={56} color="#7e22ce">{getInitials(m.name)}</MetalIcon>}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 17, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-                  {m.city && <div style={{ fontSize: 12, color: 'var(--dim)' }}>{m.city}</div>}
-                </div>
-              </div>
-              {m.services.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
-                  {m.services.map(s => (
-                    <span key={s.id} style={{
-                      fontSize: 12, fontWeight: 700, padding: '5px 10px', borderRadius: 99,
-                      background: `${SERVICE_COLORS[s.colorId] || SERVICE_COLORS.green}22`, border: `1px solid ${SERVICE_COLORS[s.colorId] || SERVICE_COLORS.green}55`,
-                    }}>{s.name}{s.price > 0 ? ` · ${s.price} ${m.sym}` : ''}</span>
-                  ))}
-                </div>
-              )}
-              <button
-                className="btn-primary" style={{ marginTop: 12 }} disabled={!m.slug}
-                onClick={() => window.location.assign(DEMO
-                  ? `${import.meta.env.BASE_URL}${window.location.search}` // демо: усі майстри ведуть у демо-кабінет (/i/{slug} у демо не резолвиться — був білий екран)
-                  : `${import.meta.env.BASE_URL}i/${encodeURIComponent(m.slug)}`)}
-              >{m.slug ? 'Записатись' : 'Скоро'}</button>
-            </div>
-          ))}
+    <div className="pub-screen">
+      <div className="fg-page pub-body" style={{ paddingTop: 'calc(var(--sp-8) + env(safe-area-inset-top, 0px))' }}>
+        <div className="pub-hero">
+          <h1 className="fg-title">{state.salon.name}</h1>
+          <p className="fg-muted" style={{ margin: 0 }}>Оберіть майстра й запишіться онлайн</p>
         </div>
-        <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--faint)', marginTop: 24 }}>Juno · {APP_VERSION}</div>
+        {state.masters.map(m => (
+          <div key={m.iid} className="fg-card">
+            <div className="fg-row">
+              {m.photo
+                ? <img src={m.photo} alt="" className="pub-avatar" />
+                : <MetalIcon square size={56} color="#7e22ce">{getInitials(m.name)}</MetalIcon>}
+              <div className="fg-grow">
+                <div className="fg-h2 pub-ellipsis">{m.name}</div>
+                {m.city && <div className="fg-muted">{m.city}</div>}
+              </div>
+            </div>
+            {m.services.length > 0 && (
+              <div className="pub-chips">
+                {m.services.map(s => (
+                  <span key={s.id} className="fg-chip pub-chip-svc" style={{ '--c': SERVICE_COLORS[s.colorId] || SERVICE_COLORS.green }}>
+                    {s.name}{s.price > 0 ? ` · ${s.price} ${m.sym}` : ''}
+                  </span>
+                ))}
+              </div>
+            )}
+            <button
+              className="fg-btn fg-btn--primary" disabled={!m.slug}
+              onClick={() => window.location.assign(DEMO
+                ? `${import.meta.env.BASE_URL}${window.location.search}` // демо: усі майстри ведуть у демо-кабінет (/i/{slug} у демо не резолвиться — був білий екран)
+                : `${import.meta.env.BASE_URL}i/${encodeURIComponent(m.slug)}`)}
+            >{m.slug ? 'Записатись' : 'Скоро'}</button>
+          </div>
+        ))}
+        <div className="pub-foot">Juno · {APP_VERSION}</div>
       </div>
     </div>
   )
