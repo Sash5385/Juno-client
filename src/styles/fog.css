@@ -1,0 +1,121 @@
+/* ═══ Туман — єдина дизайн-система клієнта ═══
+   Усі сторінки (публічні й кабінет) будуються з цих токенів і класів.
+   Правила: один шрифт; розміри тексту лише зі шкали --fs-*; відступи лише --sp-*;
+   контент на всю ширину колонки (--page-max), симетричний, по центру; картки — .fg-card. */
+
+:root {
+  /* Типографіка (однакова на всіх сторінках) */
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --fs-xs: 12px;   /* підписи, мітки, час */
+  --fs-sm: 13px;   /* другорядний текст */
+  --fs-md: 15px;   /* основний текст, кнопки, поля */
+  --fs-lg: 17px;   /* заголовок картки/секції */
+  --fs-xl: 22px;   /* заголовок сторінки */
+  --fs-2xl: 28px;  /* ціна/велике число */
+  --fw-reg: 500;
+  --fw-semi: 650;
+  --fw-bold: 750;
+  --lh: 1.45;
+
+  /* Відступи й форми */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+  --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-pill: 999px;
+  --ctl-h: 48px;            /* висота кнопок і полів */
+  --page-max: 640px;        /* ширина колонки контенту */
+  --page-pad: 16px;         /* бокові поля сторінки */
+
+  /* Скло «Туман» */
+  --glass: rgba(255,255,255,.06);
+  --glass-hi: rgba(255,255,255,.10);
+  --glass-bd: rgba(255,255,255,.10);
+  --blur: blur(16px);
+}
+
+html, body, #root, button, input, select, textarea { font-family: var(--font); }
+
+/* ── Сторінка: колонка на всю ширину до --page-max, по центру ── */
+.fg-page {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* ── Типографіка ── */
+.fg-title   { font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: 1.2; color: var(--text); text-align: center; letter-spacing: -0.3px; }
+.fg-h2      { font-size: var(--fs-lg); font-weight: var(--fw-bold); line-height: 1.3; color: var(--text); }
+.fg-label   { font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--faint); text-transform: uppercase; letter-spacing: .6px; }
+.fg-text    { font-size: var(--fs-md); font-weight: var(--fw-reg); line-height: var(--lh); color: var(--text); }
+.fg-muted   { font-size: var(--fs-sm); font-weight: var(--fw-reg); line-height: var(--lh); color: var(--dim); }
+.fg-center  { text-align: center; }
+
+/* ── Картка (скло) ── */
+.fg-card {
+  width: 100%;
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-bd);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.fg-card--accent { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--glass)); }
+.fg-row { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.fg-row > .fg-grow { flex: 1; min-width: 0; }
+
+/* ── Кнопки й поля (одна висота, на всю ширину) ── */
+.fg-btn {
+  height: var(--ctl-h);
+  width: 100%;
+  padding: 0 var(--sp-5);
+  border-radius: var(--r-md);
+  border: 1px solid var(--glass-bd);
+  background: var(--glass-hi);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform .12s, opacity .12s;
+}
+.fg-btn:active { transform: scale(.98); }
+.fg-btn:disabled { opacity: .5; cursor: default; }
+.fg-btn--primary { background: linear-gradient(145deg, var(--acc-hi), var(--accent)); color: var(--on-accent, #06182e); border-color: transparent; }
+.fg-btn--danger  { background: rgba(248,113,113,.14); color: #fecaca; border-color: rgba(248,113,113,.4); }
+.fg-btn--sm { height: 36px; width: auto; padding: 0 var(--sp-4); font-size: var(--fs-sm); border-radius: var(--r-sm); }
+
+.fg-input {
+  height: var(--ctl-h);
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--glass-bd);
+  background: rgba(0,0,0,.25);
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+.fg-input::placeholder { color: var(--faint); }
+
+/* ── Сітки: симетричні, на всю ширину ── */
+.fg-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.fg-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+@media (max-width: 359px) { .fg-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── Чіп / мітка ── */
+.fg-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 28px; padding: 0 var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--glass-hi);
+  border: 1px solid var(--glass-bd);
+  font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--text);
+  white-space: nowrap;
+}
