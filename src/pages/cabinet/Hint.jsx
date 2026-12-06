@@ -5,10 +5,10 @@ export default function Hint({ children, style = {}, tone }) {
   const warn = tone === 'warn'
   return (
     <div style={{
-      width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'flex-start', gap: 9,
-      padding: '11px 12px', borderRadius: 14, fontSize: 12.5, lineHeight: 1.45, color: 'var(--dim)', textAlign: 'left',
-      background: warn ? 'rgba(245,158,11,0.12)' : 'color-mix(in srgb, var(--text) 6%, transparent)',
-      border: warn ? '1px solid rgba(245,158,11,0.38)' : '1px solid color-mix(in srgb, var(--text) 10%, transparent)',
+      width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'flex-start', gap: 'var(--sp-3)',
+      padding: 'var(--sp-3)', borderRadius: 'var(--r-md)', fontSize:'var(--fs-sm)', lineHeight: 'var(--lh)', color: 'var(--dim)', textAlign: 'left',
+      background: warn ? 'color-mix(in srgb, var(--gold) 10%, transparent)' : 'var(--glass)',
+      border: warn ? '1px solid color-mix(in srgb, var(--gold) 40%, transparent)' : '1px solid var(--glass-bd)',
       ...style,
     }}>
       <MetalIcon name={warn ? 'warn' : 'info'} size={22} square/>

@@ -1,53 +1,7 @@
-.progress-hero {
-  background: rgba(0,0,0,0.52);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: 22px;
-  padding: 20px;
-  box-shadow: var(--shadow);
-  border: 1px solid rgba(255,255,255,0.10);
-  margin-top: 14px;
-  text-align: center;
-}
-
-.progress-title {
-  font-size: 16px;
-  font-weight: 800;
-  margin-bottom: 4px;
-}
-
-.stat-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-/* непарна остання плитка (3 або 5 показників) займає весь рядок, а не лишається «півплиткою» */
+/* ═══ Прогрес · «Туман» ═══ */
+.progress-tab { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.stat-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
 .stat-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-
-.stat-btn {
-  background: rgba(255,90,60,0.08);
-  border: 1px solid rgba(255,90,60,0.25);
-  border-radius: 16px;
-  padding: 12px 8px;
-  text-align: center;
-  box-shadow: var(--shadow);
-}
-
-.stat-btn .num {
-  font-size: 22px;
-  font-weight: 900;
-  color: var(--accent);
-}
-
-.stat-btn .lbl {
-  font-size: 12px;
-  color: var(--faint);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  margin-top: 4px;
-}
-
-/* ─── INTERNAL EXAM ────────────────────────────────────────────── */
-
-/* ─── LIGHT THEME ──────────────────────────────────────────────── */
-
+.stat-btn { padding: var(--sp-3); text-align: center; border-radius: var(--r-md); background: var(--glass-hi); border: 1px solid var(--glass-bd); }
+.stat-btn .num { font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--accent); }
+.stat-btn .lbl { margin-top: var(--sp-1); font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--faint); letter-spacing: .6px; text-transform: uppercase; }

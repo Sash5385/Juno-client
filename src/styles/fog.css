@@ -119,3 +119,8 @@ html, body, #root, button, input, select, textarea { font-family: var(--font); }
   font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--text);
   white-space: nowrap;
 }
+
+/* ── Старі .btn-primary / .btn-login (ще є в коді) — виглядають як .fg-btn--primary ── */
+html body :is(.btn-primary, .btn-login) { min-height: var(--ctl-h); border-radius: var(--r-md); font-size: var(--fs-md); font-weight: var(--fw-bold); box-shadow: none; }
+html body :is(.btn-primary, .btn-login)::before { display: none; }
+html body .fg-btn.fg-btn--primary { background: linear-gradient(145deg, var(--acc-hi), var(--accent)); color: var(--on-accent, #06182e); border-color: transparent; box-shadow: none; }

@@ -3,7 +3,7 @@ import Hint from './Hint'
 import { tr } from "../../i18n";
 import { useState, useEffect } from "react";
 import { updateUserProfile, getAdminSettings, getCurrentSlug } from "../../firebase/db";
-import { useTheme, PALETTES, UI_SCALES } from "../../hooks/useTheme";
+import { useTheme, UI_SCALES } from "../../hooks/useTheme";
 import { useToast } from "../../hooks/useToast";
 import { getInitials, formatPhone } from "../../utils/format";
 import { APP_VERSION } from "../../version.js";
@@ -20,7 +20,7 @@ import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
 
 export default function ProfileTab({ user, profile, onProfileUpdate }) {
-  const { palette, setPalette, uiScale, setUiScale } = useTheme();
+  const { uiScale, setUiScale } = useTheme();
   const { showToast, ToastEl } = useToast();
 
   const salonOn = useSalonMode();
@@ -137,7 +137,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
 
   if (!profile) {
     return (
-      <div style={{ padding: 40, textAlign: "center", color: "var(--dim)" }}>
+      <div className="fg-muted fg-center" style={{ padding: 40 }}>
         Завантаження профілю...
       </div>
     );
@@ -157,17 +157,16 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
       </div>
 
       {(profile?.discount || 0) > 0 && (
-        <div style={{textAlign:'center',padding:'0 16px 12px'}}>
-          <div style={{display:'inline-flex',alignItems:'center',gap:6,padding:'5px 14px',borderRadius:10,background:'rgba(246,178,27,0.1)',border:'1px solid rgba(246,178,27,0.25)',fontSize:13,fontWeight:700,color:'var(--warn)'}}>
-            <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="tag" size={18}/>Ваша знижка: {`${money(profile.discount)}/год`}</span>
-          </div>
+        <div className="fg-card cab-note cab-note--gold">
+          <MetalIcon name="tag" size={22}/>
+          <div className="fg-text cab-note-title" style={{color:'var(--gold)'}}>Ваша знижка: {`${money(profile.discount)}/год`}</div>
         </div>
       )}
       <div className="profile-section">
         <div className="section-head">
-          <div className="section-title">Анкета</div>
+          <div className="fg-label">Анкета</div>
           {!editing && (
-            <button className="edit-btn" onClick={startEdit}><span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="edit" size={20}/>Редагувати</span></button>
+            <button className="edit-btn" onClick={startEdit}><MetalIcon name="edit" size={18}/>Редагувати</button>
           )}
         </div>
 
@@ -203,15 +202,15 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         <div className="profile-section">
         {instructorProfile?.name && (
           <>
-          <div className="section-title">{salonOn ? <span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="home" size={28}/>Салон</span> : <span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="user" size={28}/>Мій майстер</span>}</div>
-          <div style={{display:'flex',alignItems:'center',gap:12}}>
+          <div className="fg-label">{salonOn ? 'Салон' : 'Мій майстер'}</div>
+          <div className="fg-row">
             {(instructorProfile.photoUrl || instructorProfile.photo)
-              ? <img src={instructorProfile.photoUrl || instructorProfile.photo} alt="" style={{width:52,height:52,borderRadius:'50%',objectFit:'cover',flexShrink:0}} />
+              ? <img className="pf-master-ph" src={instructorProfile.photoUrl || instructorProfile.photo} alt="" />
               : <MetalIcon square size={52} color="#2563eb">{getInitials(instructorProfile.name)}</MetalIcon>}
-            <div style={{minWidth:0}}>
-              <div style={{fontSize:15,fontWeight:800,color:'var(--text)',wordBreak:'break-word'}}>{instructorProfile.name}</div>
+            <div className="fg-grow">
+              <div className="fg-h2" style={{wordBreak:'break-word'}}>{instructorProfile.name}</div>
               {Number(instructorProfile.experience) > 0 && (
-                <div style={{fontSize:11,color:'var(--dim)',marginTop:2}}>{`Досвід: ${instructorProfile.experience} р.`}</div>
+                <div className="fg-muted">{`Досвід: ${instructorProfile.experience} р.`}</div>
               )}
             </div>
           </div>
@@ -219,7 +218,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         )}
         {iPhone && (
           <>
-          <div className="section-title" style={instructorProfile?.name ? {marginTop:16} : undefined}>Контакти майстра</div>
+          <div className="fg-label">Контакти майстра</div>
           <div className="contact-phone-block">
             <div className="contact-btns">
               <a href={`tel:${iPhone}`} className="contact-btn contact-btn--call" aria-label="Зателефонувати">
@@ -256,11 +255,11 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
       )}
 
       <div className="profile-section">
-        <div className="section-title"><span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="gift" size={28}/>Запросити друга</span></div>
-        <Hint style={{marginBottom:10}}>
+        <div className="fg-label">Запросити друга</div>
+        <Hint>
           Поділіться посиланням — коли друг запишеться на перший запис, ви отримаєте бонусний запис!
         </Hint>
-        <div style={{display:"flex",gap:8,marginBottom:8}}>
+        <div className="fg-grid-2 pf-invite">
           <button
             onClick={() => {
               const slug = getCurrentSlug();
@@ -271,9 +270,8 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
                 .catch(() => showToast("Скопіюйте: " + link));
             }}
             className="edit-save"
-            style={{flex:1}}
           >
-            <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="copy" size={20}/>Копіювати</span>
+            <MetalIcon name="copy" size={20}/>Копіювати
           </button>
           {typeof navigator !== 'undefined' && navigator.share && (
             <button
@@ -283,47 +281,35 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
                 const link = slug ? `${origin}${import.meta.env.BASE_URL}i/${slug}/?ref=${user.uid}` : `${origin}${import.meta.env.BASE_URL}?ref=${user.uid}`;
                 navigator.share({ title: 'Juno', text: 'Запишись онлайн!', url: link }).catch(() => {});
               }}
-              className="edit-save"
-              style={{flex:1,background:'color-mix(in srgb, var(--info) 18%, transparent)',color:'var(--info)',boxShadow:'none'}}
+              className="edit-cancel"
             >
-              <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="share" size={20}/>Поділитись</span>
+              <MetalIcon name="share" size={20}/>Поділитись
             </button>
           )}
         </div>
         {(profile.referralBonusLessons || 0) > 0 && (
-          <div style={{textAlign:"center",fontSize:13,color:"var(--warn)",fontWeight:700,padding:"6px 0"}}>
+          <div className="fg-muted fg-center" style={{color:'var(--gold)',fontWeight:'var(--fw-bold)'}}>
             <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="gift" size={18}/>Ваш бонус: {profile.referralBonusLessons} бонусний запис{profile.referralBonusLessons > 1 ? "и" : ""}</span>
           </div>
         )}
         {(profile.lessonBalance || 0) > 0 && (
-          <div style={{textAlign:"center",fontSize:13,color:"var(--ok)",fontWeight:700,padding:"6px 0"}}>
+          <div className="fg-muted fg-center" style={{color:'var(--green)',fontWeight:'var(--fw-bold)'}}>
             <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="ticket" size={18}/>Залишок записів: {profile.lessonBalance}</span>
           </div>
         )}
       </div>
 
       <div className="profile-section">
-        <div className="section-title"><span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="globe" size={28}/>Мова</span></div>
+        <div className="fg-label">Мова</div>
         <LangSwitch style={{ width: "100%" }} />
       </div>
 
       <div className="profile-section">
-        <div className="section-title"><span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="paint" size={28}/>Оформлення</span></div>
-        <div className="edit-tiles">
-          {PALETTES.map(p => (
-            <button key={p.id} type="button" className={`edit-tile${palette === p.id ? " selected" : ""}`} onClick={() => setPalette(p.id)}>
-              <span style={{display:"flex",justifyContent:"center",gap:4,marginBottom:6}}>
-                {p.colors.map(c => <i key={c} style={{width:14,height:14,borderRadius:"50%",background:c,display:"block",boxShadow:"0 0 0 1.5px rgba(255,255,255,0.35)"}}/>)}
-              </span>
-              {p.name}
-            </button>
-          ))}
-        </div>
-        <div className="section-title" style={{marginTop:16}}><span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="zoom" size={28}/>Розмір інтерфейсу</span></div>
+        <div className="fg-label">Розмір інтерфейсу</div>
         <div className="edit-tiles">
           {UI_SCALES.map(sc => (
             <button key={sc.id} type="button" className={`edit-tile${uiScale === sc.id ? " selected" : ""}`} onClick={() => setUiScale(sc.id)}>
-              <span style={{display:"block",fontWeight:800,fontSize:sc.id === "s" ? 13 : sc.id === "l" ? 20 : 16,marginBottom:2}}>Аа</span>
+              <span className="edit-tile-aa" style={{fontSize:sc.id === "s" ? 'var(--fs-sm)' : sc.id === "l" ? 'var(--fs-xl)' : 'var(--fs-lg)'}}>Аа</span>
               {sc.name}
             </button>
           ))}
@@ -340,13 +326,13 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         {!delOpen ? (
           <button className="pf-btn pf-btn--danger" onClick={() => setDelOpen(true)}>Видалити акаунт</button>
         ) : (
-          <div style={{padding:"14px",borderRadius:14,border:"1px solid color-mix(in srgb, var(--bad) 40%, transparent)",background:"color-mix(in srgb, var(--bad) 8%, transparent)",textAlign:"left"}}>
-            <div style={{fontSize:14,fontWeight:800,color:"var(--bad)",marginBottom:6}}>Видалити акаунт назавжди?</div>
-            <div style={{fontSize:13,color:"var(--dim)",lineHeight:1.5,marginBottom:10}}>
+          <div className="fg-card pf-del">
+            <div className="fg-h2" style={{color:'var(--fg-full-t)'}}>Видалити акаунт назавжди?</div>
+            <div className="fg-muted">
               Будуть видалені ваш профіль, записи, чат і сповіщення, а майбутні записи скасовані. Це неможливо скасувати.
               Щоб підтвердити, введіть слово <b style={{color:"var(--text)"}}>ВИДАЛИТИ</b>.
             </div>
-            <input value={delText} onChange={e => setDelText(e.target.value)} placeholder="ВИДАЛИТИ" className="edit-input" style={{marginBottom:10}}/>
+            <input value={delText} onChange={e => setDelText(e.target.value)} placeholder="ВИДАЛИТИ" className="edit-input"/>
             <div className="modal-footer">
               <button className="pf-btn pf-btn--danger-solid" onClick={handleDeleteAccount} disabled={deleting || ![ "ВИДАЛИТИ", tr("ВИДАЛИТИ").toUpperCase() ].includes(delText.trim().toUpperCase())}>
                 {deleting ? "Видалення…" : "Видалити"}

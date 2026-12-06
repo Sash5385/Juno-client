@@ -82,7 +82,7 @@ export default function NotifTab({ user, onSeen }) {
   }, [notifications])
 
   return (
-    <div className="notif-tab fade-up">
+    <div className="notif-tab">
       <TelegramCard uid={user?.uid}/>
       {notifications.length === 0 && (
         <div className="notif-empty">
