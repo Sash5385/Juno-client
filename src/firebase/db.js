@@ -1,5 +1,6 @@
 ﻿import {
-  ref, get, set, update, push, onValue, off, remove, increment, onDisconnect, runTransaction
+  ref, get, set, update, push, onValue, off, remove, increment, onDisconnect, runTransaction,
+  query, orderByKey, startAt, endAt
 } from 'firebase/database'
 import { db, auth } from './config'
 import { DEMO } from '../demo/demoMode'
@@ -166,11 +167,12 @@ export async function getSlotsForDate(date) {
 // без прив'язки до конкретного клієнта (маскування заблокованих тут не
 // потрібне: незалогінений відвідувач ще не має _blocked).
 export async function getUpcomingFreeSlots(limit = 6) {
-  const snap = await get(iRef('timeslots'))
-  if (!snap.exists()) return []
-  const all = snap.val()
   const now = new Date()
   const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  // Лише дати від сьогодні (ключі YYYY-MM-DD), а не слоти за всю історію
+  const snap = await get(query(iRef('timeslots'), orderByKey(), startAt(todayYMD)))
+  if (!snap.exists()) return []
+  const all = snap.val()
   const nowMin = now.getHours() * 60 + now.getMinutes()
 
   const result = []
@@ -207,7 +209,8 @@ function classifyDay(slotsObj) {
 
 export function subscribeMonthAvailability(year, month, callback) {
   const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`
-  const r = iRef(slotsRoot())
+  // Лише дати цього місяця (ключі YYYY-MM-DD), а не всі слоти за всю історію
+  const r = query(iRef(slotsRoot()), orderByKey(), startAt(prefix), endAt(prefix + '\uf8ff'))
   const handler = onValue(r, snap => {
     const all = snap.val() || {}
     const result = {}
@@ -230,10 +233,12 @@ export function subscribeSlotsForDate(date, callback) {
 // в”Ђв”Ђв”Ђ BOOKINGS в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 export function subscribeMyBookings(uid, _phone, callback) {
   const r = iRef(`bookings/${uid}`)
-  const handler = onValue(r, snap => {
-    callback(snap.exists() ? Object.entries(snap.val()).map(([id, b]) => ({ id, ...b })) : [])
-  })
-  return () => off(r, 'value', handler)
+  // Записи, старші за рік, сервер щоночі переносить у bookings_archive — для історії читаємо їх один раз (без живої підписки)
+  let live = null, arch = {}, dead = false
+  const emit = () => { if (live !== null && !dead) callback(Object.entries({ ...arch, ...live }).map(([id, b]) => ({ id, ...b }))) }
+  get(iRef(`bookings_archive/${uid}`)).then(s => { arch = s.val() || {}; emit() }).catch(() => {})
+  const handler = onValue(r, snap => { live = snap.val() || {}; emit() })
+  return () => { dead = true; off(r, 'value', handler) }
 }
 
 // Ключ нового запису наперед (груповий запис: місце в групі займається до створення запису)

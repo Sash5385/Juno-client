@@ -15,8 +15,11 @@ let demoMod = null;
 let demoP = null;
 const demo = () => (demoP ||= import("./demo/demoDb.js").then((m) => (demoMod = m)));
 
+// Код застосунку відписується як off(ref, 'value', handler), де handler — те, що повернув onValue (функція відписки),
+// а не сам колбек. Справжній off такий виклик ігнорує, і підписка жила до кінця сесії (дані качались далі).
+// Тому позначаємо функцію відписки, і off викликає саме її.
 export const onValue = (r, cb, ...rest) => {
-  if (!DEMO) return realOnValue(r, cb, ...rest);
+  if (!DEMO) { const stop = realOnValue(r, cb, ...rest); stop.__demoStop = true; return stop; }
   let unsub = () => {}, dead = false;
   demo().then((m) => { if (!dead) unsub = m.onValue(r, cb); });
   const stop = () => { dead = true; unsub(); };
@@ -25,8 +28,8 @@ export const onValue = (r, cb, ...rest) => {
 };
 export const get = (r) => (DEMO ? demo().then((m) => m.get(r)) : realGet(r));
 export const off = (r, evt, cb) => {
+  if (typeof cb === "function" && cb.__demoStop) return cb();
   if (!DEMO) return realOff(r, evt, cb);
-  if (typeof cb === "function" && cb.__demoStop) cb();
   else if (demoMod) demoMod.off(r, evt, cb);
 };
 export const set = (r, value) => (DEMO ? demo().then((m) => m.set(r, value)) : realSet(r, value));
