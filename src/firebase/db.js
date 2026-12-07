@@ -366,21 +366,31 @@ export async function leaveQueue(uid, date, time) {
   await remove(iRef(`queue/${slotKey}/entries/${uid}`))
 }
 
-export async function getQueueForSlot(date, time) {
+// Стан черги на слот для клієнта: { count — скільки чекають, mine — я в черзі (waiting/offered), position — моє місце }.
+// Усю чергу (імена, телефони) читає лише майстер; клієнту сервер віддає queueStats (onQueueEntryChanged).
+// Демо працює без сервера — там рахуємо з самої черги, як раніше.
+export function subscribeQueueInfo(date, time, uid, callback) {
   const slotKey = qKey(date, time)
-  const snap = await get(iRef(`queue/${slotKey}/entries`))
-  if (!snap.exists()) return []
-  return Object.values(snap.val())
-}
-
-export function subscribeQueueForSlot(date, time, callback) {
-  const slotKey = qKey(date, time)
-  const r = iRef(`queue/${slotKey}/entries`)
-  const handler = onValue(r, snap => {
-    if (!snap.exists()) return callback([])
-    callback(Object.values(snap.val()))
-  })
-  return () => off(r, 'value', handler)
+  if (DEMO) {
+    const r = iRef(`queue/${slotKey}/entries`)
+    const handler = onValue(r, snap => {
+      const entries = Object.values(snap.val() || {})
+      const sorted = [...entries].sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0))
+      const myIdx = sorted.findIndex(e => e.uid === uid && (e.status === 'waiting' || e.status === 'offered'))
+      callback({ count: entries.filter(e => e.status === 'waiting').length, mine: myIdx >= 0, position: myIdx + 1 })
+    })
+    return () => off(r, 'value', handler)
+  }
+  const st = { count: 0, mine: false, position: 0 }
+  const emit = () => callback({ ...st })
+  const subs = []
+  const sub = (path, fn) => { const r = iRef(path); const h = onValue(r, snap => { fn(snap.val()); emit() }, () => {}); subs.push(() => off(r, 'value', h)) }
+  sub(`queueStats/${slotKey}/n`, v => { st.count = Number(v) || 0 })
+  if (uid) {
+    sub(`queueStats/${slotKey}/pos/${uid}`, v => { st.position = Number(v) || 0 })
+    sub(`queue/${slotKey}/entries/${uid}/status`, v => { st.mine = v === 'waiting' || v === 'offered' })
+  }
+  return () => subs.forEach(u => u())
 }
 
 // в”Ђв”Ђв”Ђ HELPERS в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
@@ -544,14 +554,15 @@ export async function claimQueueOffer(uid, slotKey, offer, profile) {
   await clearQueueOffer(uid, slotKey)
 }
 
+// Мої черги: userQueue/{uid}/{slotKey} — копію веде сервер (onQueueEntryChanged); демо — з самої черги
 export function subscribeUserQueue(uid, callback) {
-  const r = iRef('queue')
+  const r = iRef(DEMO ? 'queue' : `userQueue/${uid}`)
   const handler = onValue(r, snap => {
     const data = snap.val() || {}
     const slots = []
-    Object.entries(data).forEach(([slotKey, slotData]) => {
-      const entry = slotData?.entries?.[uid]
-      if (!entry) return
+    Object.entries(data).forEach(([slotKey, v]) => {
+      const entry = DEMO ? v?.entries?.[uid] : v
+      if (!entry || typeof entry !== 'object') return
       const { master, date, time } = parseQKey(slotKey)
       slots.push({ slotKey, date, time, master, ...entry })
     })
@@ -560,7 +571,7 @@ export function subscribeUserQueue(uid, callback) {
       return a.time.localeCompare(b.time)
     })
     callback(slots)
-  })
+  }, () => callback([]))
   return () => off(r, 'value', handler)
 }
 

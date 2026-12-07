@@ -3,7 +3,7 @@ import Hint from './Hint'
 import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
-import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueForSlot, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid } from '../../firebase/db'
+import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid } from '../../firebase/db'
 import { getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
 import { googleCalendarLink, downloadICS } from '../../utils/calendar'
@@ -344,14 +344,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
     const unsubs = []
     Object.values(slots).forEach(slot => {
       if (slot.available === false) {
-        const unsub = subscribeQueueForSlot(dateKey, slot.time, entries => {
-          const sorted = [...entries].sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0))
-          const myIdx = sorted.findIndex(e => e.uid === user?.uid && (e.status === 'waiting' || e.status === 'offered'))
-          const waitingCount = entries.filter(e => e.status === 'waiting').length
-          setQueueMap(prev => ({
-            ...prev,
-            [slot.time]: { count: waitingCount, mine: myIdx >= 0, position: myIdx + 1 }
-          }))
+        const unsub = subscribeQueueInfo(dateKey, slot.time, user?.uid, info => {
+          setQueueMap(prev => ({ ...prev, [slot.time]: info }))
         })
         unsubs.push(unsub)
       }
