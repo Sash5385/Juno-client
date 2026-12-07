@@ -4,6 +4,8 @@ const MONTHS_UA = [
   'Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'
 ]
 const MONTHS_UA_SHORT = ['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру']
+// Родовий відмінок для дат: «8 грудня», а не «8 Грудень»
+const MONTHS_UA_GEN = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня']
 const DAYS_UA = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб']
 
 export function formatDateYMD(date) {
@@ -27,6 +29,10 @@ export function getMonthShort(monthIndex) {
   return MONTHS_UA_SHORT[monthIndex]
 }
 
+export function getMonthGen(monthIndex) {
+  return MONTHS_UA_GEN[monthIndex]
+}
+
 export function getDayName(dayIndex) {
   return DAYS_UA[dayIndex]
 }
@@ -44,7 +50,7 @@ export function formatDateLabel(date) {
   if (loc) {
     try { return d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }) } catch { /* нижче — український формат */ }
   }
-  return `${WEEKDAYS_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS_UA[d.getMonth()]}`
+  return `${WEEKDAYS_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS_UA_GEN[d.getMonth()]}`
 }
 
 export function getMonthGrid(year, month) {

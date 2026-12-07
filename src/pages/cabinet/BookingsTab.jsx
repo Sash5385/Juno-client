@@ -7,7 +7,7 @@ import { useBackClose } from '../../hooks/useBackButton'
 import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews } from '../../firebase/db'
 import { formatDurHours } from '../../utils/format'
 import { normAddons, addonsLabel, bufferOf, rangeTaken } from '../../addons'
-import { parseYMD, getMonthShort, getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay } from '../../utils/date'
+import { parseYMD, getMonthShort, getMonthGen, getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay } from '../../utils/date'
 import { googleCalendarLink, downloadICS } from '../../utils/calendar'
 import { LicenseContext } from '../../hooks/useLicense'
 import './BookingsTab.css'
@@ -447,7 +447,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
                   onClick={() => rateBooking(user.uid, b.id, star).catch(()=>{})}
                   style={{
                     fontSize:'var(--fs-xl)', cursor:'pointer', lineHeight:1, padding:'4px 2px', minWidth:32, minHeight:32, display:'inline-flex', alignItems:'center', justifyContent:'center', boxSizing:'border-box',
-                    color: (b.rating || 0) >= star ? '#fbbf24' : 'rgba(127,127,127,0.35)',
+                    color: (b.rating || 0) >= star ? '#fbbf24' : 'rgba(160,170,190,0.6)', // порожня зірка — помітна (кнопка), але явно не обрана
                     transition:'color 0.15s',
                   }}
                 >★</span>
@@ -462,7 +462,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
                 {masterName && <div className="fg-muted">{`Відгук для майстра: ${masterName}`}</div>}
                 <div style={{display:'flex',gap:2,marginBottom:6}}>
                   {[1,2,3,4,5].map(star => (
-                    <span key={star} role="button" aria-label={`Оцінка ${star} з 5`} onClick={() => setReviewDraft(d => ({ ...d, rating: star }))} style={{fontSize:'var(--fs-2xl)',cursor:'pointer',lineHeight:1,padding:'2px',minWidth:32,minHeight:32,display:'inline-flex',alignItems:'center',justifyContent:'center',color: reviewDraft.rating >= star ? '#fbbf24' : 'rgba(127,127,127,0.35)'}}>★</span>
+                    <span key={star} role="button" aria-label={`Оцінка ${star} з 5`} onClick={() => setReviewDraft(d => ({ ...d, rating: star }))} style={{fontSize:'var(--fs-2xl)',cursor:'pointer',lineHeight:1,padding:'2px',minWidth:32,minHeight:32,display:'inline-flex',alignItems:'center',justifyContent:'center',color: reviewDraft.rating >= star ? '#fbbf24' : 'rgba(160,170,190,0.6)'}}>★</span>
                   ))}
                 </div>
                 <textarea value={reviewDraft.text} maxLength={1000} rows={3} placeholder="Що сподобалось? (необов'язково)"
@@ -605,7 +605,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
                   {countdown && <div className="fg-chip">{countdown}</div>}
                 </div>
                 <div className="bk-next-time">{next.time}</div>
-                <div className="fg-text" style={{fontWeight:'var(--fw-bold)'}}>{d.getDate()} {getMonthShort(d.getMonth())}{next.serviceName ? ` · ${next.serviceName}` : ''}</div>
+                <div className="fg-text" style={{fontWeight:'var(--fw-bold)'}}>{`${d.getDate()} ${getMonthGen(d.getMonth())}`}{next.serviceName ? ` · ${next.serviceName}` : ''}</div>
                 <div className="fg-muted">{formatDurHours(next.durationHours || 1)}{normAddons(next.addons).length > 0 ? ` · +${addonsLabel(normAddons(next.addons))}` : ''}</div>
                 <div className="booking-cal-row">
                   <a href={googleCalendarLink(next)} target="_blank" rel="noopener noreferrer" className="cal-add-btn"><MetalIcon name="calendar" size={18}/>Google Calendar</a>

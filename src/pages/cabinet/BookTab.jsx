@@ -808,7 +808,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
     if (dayDiff === 1) return `завтра о ${nextLesson.time}`
     const d = new Date(nextLesson._ts)
     const DAY = ['нд','пн','вт','ср','чт','пт','сб']
-    const MON = ['','Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру']
+    const MON = ['','січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня']
     return `${d.getDate()} ${MON[d.getMonth()+1]}, ${DAY[d.getDay()]} о ${nextLesson.time}`
   }, [nextLesson])
 
