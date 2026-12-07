@@ -36,36 +36,28 @@ export default function ProgressTab({ user, profile, bookingsData }) {
         const isTomorrow = next.date === tomorrowDate.toISOString().slice(0,10);
         const dayLabel = isToday ? 'Сьогодні' : isTomorrow ? 'Завтра' : `${parseInt(dd)}.${parseInt(mm)}`;
         return (
-          <div className="progress-hero" style={{
-            marginBottom:14,
-            background:'linear-gradient(135deg,rgba(99,155,255,0.14),rgba(99,155,255,0.06))',
-            border:'1px solid rgba(99,155,255,0.3)',
-          }}>
-            <div style={{display:'flex',alignItems:'center',gap:10}}>
+          <div className="fg-card fg-card--accent">
+            <div className="fg-row">
               <MetalIcon name="calendar" size={28}/>
-              <div style={{flex:1}}>
-                <div style={{fontSize:11,color:'var(--info)',fontWeight:700,textTransform:'uppercase',letterSpacing:1,marginBottom:3}}>Наступний запис</div>
-                <div style={{fontSize:18,fontWeight:900,color:'var(--text)'}}>{dayLabel}{next.time ? ` · ${next.time}` : ''}</div>
-                {next.serviceName && <div style={{fontSize:12,color:'var(--dim)',marginTop:2}}>{next.serviceName}</div>}
+              <div className="fg-grow">
+                <div className="fg-label">Наступний запис</div>
+                <div className="fg-h2">{dayLabel}{next.time ? ` · ${next.time}` : ''}</div>
+                {next.serviceName && <div className="fg-muted">{next.serviceName}</div>}
               </div>
             </div>
           </div>
         );
       })()}
       {(profile?.lessonBalance || 0) > 0 && (
-        <div className="progress-hero" style={{
-          marginBottom:14,
-          background:'linear-gradient(135deg,rgba(74,222,128,0.14),rgba(74,222,128,0.06))',
-          border:'1px solid rgba(74,222,128,0.3)',
-        }}>
-          <div style={{display:'flex',alignItems:'center',gap:10}}>
+        <div className="fg-card cab-note--green">
+          <div className="fg-row">
             <MetalIcon name="medal" size={28}/>
-            <div style={{flex:1}}>
-              <div style={{fontSize:11,color:'var(--ok)',fontWeight:700,textTransform:'uppercase',letterSpacing:1,marginBottom:3}}>Залишок записів</div>
-              <div style={{fontSize:18,fontWeight:900,color:'var(--text)'}}>
+            <div className="fg-grow">
+              <div className="fg-label">Залишок записів</div>
+              <div className="fg-h2">
                 {profile.lessonBalance} {profile.lessonBalance === 1 ? 'запис' : profile.lessonBalance < 5 ? 'записи' : 'записів'}
               </div>
-              <div style={{fontSize:12,color:'var(--dim)',marginTop:2}}>Передоплачених записів</div>
+              <div className="fg-muted">Передоплачених записів</div>
             </div>
           </div>
         </div>
@@ -74,29 +66,25 @@ export default function ProgressTab({ user, profile, bookingsData }) {
         const last = [...completed].sort((a,b_) => b_.date.localeCompare(a.date) || (b_.time||'').localeCompare(a.time||''))[0];
         const [,mm,dd] = last.date.split('-');
         return (
-          <div className="progress-hero" style={{
-            marginBottom:14,
-            background:'linear-gradient(135deg,rgba(168,85,247,0.10),rgba(168,85,247,0.04))',
-            border:'1px solid rgba(168,85,247,0.22)',
-          }}>
-            <div style={{display:'flex',alignItems:'center',gap:10}}>
+          <div className="fg-card">
+            <div className="fg-row">
               <MetalIcon name="medal" size={28}/>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:11,color:'var(--violet)',fontWeight:700,textTransform:'uppercase',letterSpacing:1,marginBottom:3}}>Останній запис</div>
-                <div style={{fontSize:18,fontWeight:900,color:'var(--text)'}}>{parseInt(dd)}.{parseInt(mm)}{last.time ? ` · ${last.time}` : ''}</div>
-                {last.serviceName && <div style={{fontSize:12,color:'var(--dim)',marginTop:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{last.serviceName}</div>}
+              <div className="fg-grow">
+                <div className="fg-label">Останній запис</div>
+                <div className="fg-h2">{parseInt(dd)}.{parseInt(mm)}{last.time ? ` · ${last.time}` : ''}</div>
+                {last.serviceName && <div className="fg-muted" style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{last.serviceName}</div>}
               </div>
               {last.rating > 0 && (
                 <div style={{flexShrink:0}}>
-                  <span style={{fontSize:14,color:'var(--warn)'}}>{'★'.repeat(last.rating)}</span>
+                  <span style={{fontSize:'var(--fs-md)',color:'var(--warn)'}}>{'★'.repeat(last.rating)}</span>
                 </div>
               )}
             </div>
           </div>
         );
       })()}
-      <div className="progress-hero" style={{ marginTop: 14 }}>
-        <div className="progress-title" style={{ marginBottom: 14 }}>Статистика записів</div>
+      <div className="fg-card">
+        <div className="fg-label">Статистика записів</div>
         <div className="stat-row">
           <div className="stat-btn">
             <div className="num">{totalLessons}</div>
@@ -120,18 +108,18 @@ export default function ProgressTab({ user, profile, bookingsData }) {
       </div>
 
       {(totalSpent > 0 || totalDebt > 0) && (
-        <div className="progress-hero" style={{ marginTop: 14 }}>
-          <div className="progress-title" style={{ marginBottom: 10 }}><span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="coin" size={28}/>Фінанси</span></div>
+        <div className="fg-card">
+          <div className="fg-label">Фінанси</div>
           <div className="stat-row">
             {totalSpent > 0 && (
               <div className="stat-btn">
-                <div className="num" style={{ color:'var(--ok)', fontSize:14 }}>{money(totalSpent.toLocaleString(), ' ')}</div>
+                <div className="num" style={{ color:'var(--ok)', fontSize:'var(--fs-md)' }}>{money(totalSpent.toLocaleString(), ' ')}</div>
                 <div className="lbl">оплачено</div>
               </div>
             )}
             {totalDebt > 0 && (
               <div className="stat-btn">
-                <div className="num" style={{ color:'var(--bad)', fontSize:14 }}>{money(totalDebt.toLocaleString(), ' ')}</div>
+                <div className="num" style={{ color:'var(--bad)', fontSize:'var(--fs-md)' }}>{money(totalDebt.toLocaleString(), ' ')}</div>
                 <div className="lbl">борг</div>
               </div>
             )}

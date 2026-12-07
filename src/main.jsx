@@ -9,6 +9,7 @@ import { applyUiScale, readScale } from './hooks/useTheme'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/palettes.css'
+import './styles/fog.css'
 
 initErrorReporter()
 initI18n()

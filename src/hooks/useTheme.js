@@ -27,14 +27,8 @@ export function applyUiScale(id) {
   document.documentElement.style.setProperty('--ui-zoom', String(z)) // застосовується до вмісту кабінету (.cab-content); шапка й нижня панель не змінюються
 }
 
-function readPalette() {
-  try {
-    // Одноразовий перехід на «Туман» (v2): раніше збережена палітра була лише автозбереженням типового значення
-    if (localStorage.getItem('palette_v') !== '2') { localStorage.setItem('palette_v', '2'); localStorage.setItem('palette', 'fog'); return 'fog' }
-    const p = localStorage.getItem('palette')
-    return PALETTES.some(x => x.id === p) ? p : DEFAULT_PALETTE
-  } catch { return DEFAULT_PALETTE }
-}
+// Клієнт має один стиль — «Туман»; інші палітри лишаються в CSS лише для сумісності
+function readPalette() { return DEFAULT_PALETTE }
 
 export function useTheme() {
   const [theme, setTheme] = useState(() => {
@@ -71,7 +65,7 @@ export function useTheme() {
 
   const toggle = () => {} // перемикача теми немає (завжди темна)
   const setPalette = (id) => {
-    if (!PALETTES.some(x => x.id === id)) return
+    if (id !== DEFAULT_PALETTE) return // лише «Туман»
     setPaletteState(id)
     window.dispatchEvent(new CustomEvent(PALETTE_EVENT, { detail: id }))
   }

@@ -447,7 +447,6 @@ export default function App() {
       return (
         <>
         <Suspense fallback={<PageFallback/>}><About/></Suspense>
-        <InstallBanner/>
         </>
       )
     }
@@ -464,7 +463,6 @@ export default function App() {
           <p>Зверніться до вашого майстра за коректним посиланням для запису.</p>
         </div>
       </div>
-      <InstallBanner/>
       </>
     )
   }
@@ -475,6 +473,8 @@ export default function App() {
     <LicenseContext.Provider value={{ readOnly: licenseReadOnly }}>
     <>
     {user && profile && <PasskeyOffer/>}
+    {/* Банер встановлення — лише в кабінеті (вже є майстер і вхід): ярлик відкриватиметься одразу в його салоні */}
+    {user && profile && <InstallBanner/>}
     <Suspense fallback={<PageFallback/>}>
     <Routes>
       {/* Лендінг — тільки для не авторизованих */}

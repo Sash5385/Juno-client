@@ -1,115 +1,42 @@
-.notif-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-bottom: 16px;
-}
+/* ═══ Події (сповіщення) · «Туман» ═══ */
+.notif-tab { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.notif-list { display: flex; flex-direction: column; gap: var(--sp-3); }
 
-/* ─── EMPTY ────────────────────────────────────────────────────── */
-.notif-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 80px 24px;
-}
-.notif-empty-icon  { font-size: 40px; margin-bottom: 12px; opacity: 0.35; }
-.notif-empty-title { font-size: 16px; font-weight: 700; color: var(--dim); margin-bottom: 6px; }
-.notif-empty-sub   { font-size: 13px; color: var(--dim); text-align: center; }
+.notif-empty { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-8) var(--sp-4); text-align: center; border-radius: var(--r-lg); background: var(--glass); border: 1px solid var(--glass-bd); }
+.notif-empty-icon { opacity: .6; }
+.notif-empty-title { font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--text); }
+.notif-empty-sub { font-size: var(--fs-sm); color: var(--dim); }
 
-/* ─── LIST ─────────────────────────────────────────────────────── */
-.notif-list { display: flex; flex-direction: column; gap: 8px; }
-
-/* ─── CARD — same semi-transparent glass tile as booking-card ──── */
 .notif-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px 12px 12px;
-  border-radius: 14px;
-  background: rgba(0,0,0,0.52);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: var(--shadow);
+  display: flex; align-items: flex-start; gap: var(--sp-3); box-sizing: border-box; min-width: 0;
+  padding: var(--sp-4); border-radius: var(--r-lg);
+  background: var(--glass); border: 1px solid var(--glass-bd);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
 }
-
-/* ─── ICON — colored per notification type so the type still reads at a glance ── */
 .notif-left { flex-shrink: 0; }
+.notif-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.notif-header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.notif-title { font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+.notif-text { font-size: var(--fs-sm); color: var(--dim); line-height: var(--lh); word-break: break-word; }
+.notif-time { font-size: var(--fs-xs); color: var(--faint); }
 
-/* ─── BODY ─────────────────────────────────────────────────────── */
-.notif-body { flex: 1; min-width: 0; }
-
-.notif-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.notif-title {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--text);
-  min-width: 0;
-  overflow-wrap: anywhere; /* заголовок переноситься, а не обрізається «…» */
-}
-
-/* ─── TEXT / TIME ──────────────────────────────────────────────── */
-.notif-text {
-  font-size: 12px;
-  color: rgba(255,255,255,0.85);
-  line-height: 1.45;
-  margin-bottom: 4px;
-  word-break: break-word;
-}
-
-.notif-time {
-  font-size: 12px;
-  color: rgba(255,255,255,0.65);
-}
-
-/* ─── TOOLBAR ──────────────────────────────────────────────────── */
-.notif-toolbar {
-  display: flex;
-  justify-content: center;
-  padding: 0 2px 4px;
-}
-
+.notif-toolbar { display: flex; }
 .notif-clear-all {
-  background: none;
-  border: none;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 8px;
-  opacity: 0.85;
-  transition: opacity 0.15s;
+  width: 100%; height: var(--ctl-h); border-radius: var(--r-md); cursor: pointer; font-family: inherit;
+  background: var(--glass-hi); border: 1px solid var(--glass-bd); color: var(--text);
+  font-size: var(--fs-md); font-weight: var(--fw-bold);
 }
-.notif-clear-all:hover { opacity: 1; }
-
-/* ─── DISMISS BUTTON ────────────────────────────────────────────── */
 .notif-dismiss {
-  flex-shrink: 0;
-  min-width: 36px; min-height: 36px;
-  align-self: flex-start;
-  background: none;
-  border: none;
-  font-size: 14px;
-  color: var(--dim);
-  cursor: pointer;
-  padding: 8px;
-  margin: -8px -8px 0 0; /* область дотику ~30px, візуально значок на місці */
-  border-radius: 8px;
-  opacity: 0.75;
-  transition: opacity 0.15s;
-  line-height: 1;
+  flex-shrink: 0; width: 36px; height: 36px; margin: -6px -6px 0 0; padding: 0; border-radius: var(--r-sm);
+  background: none; border: none; color: var(--dim); font-size: var(--fs-md); line-height: 1; cursor: pointer;
 }
-.notif-dismiss:hover { opacity: 0.9; }
 
-/* ─── LIGHT THEME ──────────────────────────────────────────────── */
-
-/* ─── «Метал + глянець» іконка типу події ─────────────────────── */
+/* Картка Telegram-бота: текст зверху, кнопка на всю ширину */
+.notif-tg { flex-wrap: wrap; align-items: center; }
+.notif-tg .notif-body { flex: 1 1 0; }
+.notif-tg-btn {
+  flex: 1 1 100%; height: var(--ctl-h); border-radius: var(--r-md); border: 1px solid transparent; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #229ED9; color: #fff; font-size: var(--fs-md); font-weight: var(--fw-bold); text-decoration: none; cursor: pointer; font-family: inherit;
+}
+.notif-tg-btn.notif-tg-off { background: var(--glass-hi); border-color: var(--glass-bd); color: var(--text); }

@@ -1,6 +1,6 @@
 import LangSwitch from '../i18n/LangSwitch'
-import { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../hooks/useTheme'
 import { useSalonMode } from '../hooks/useSalonMode'
 import { getAdminSettings, getApprovedReviews, getAdminServices, getUpcomingFreeSlots, subscribeMasters } from '../firebase/db'
@@ -33,39 +33,9 @@ function slotDateShort(dateStr) {
   return `${d.getDate()} ${getMonthShort(d.getMonth())}`
 }
 
-// Блоки лендингу "збираються" з дрібної мозаїчної плитки при прокрутці:
-// поверх контенту лежить сітка маленьких плиток кольору фону, які по черзі
-// (діагональною хвилею) ховаються, відкриваючи вже повністю відрендерений
-// контент під собою. IntersectionObserver вмикає це один раз.
-const REVEAL_COLS = 10
-const REVEAL_ROWS = 6
-const REVEAL_TILES = Array.from({ length: REVEAL_COLS * REVEAL_ROWS }, (_, i) => ({
-  key: i,
-  delay: (Math.floor(i / REVEAL_COLS) + (i % REVEAL_COLS)) * 28,
-}))
-
+// Обгортка секції (display: contents) — зберігає розмітку без додаткового візуального шару.
 function Reveal({ children }) {
-  const ref = useRef(null)
-  const [inView, setInView] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { setInView(true); io.disconnect() }
-    }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  return (
-    <div ref={ref} className="reveal">
-      {children}
-      <div className={`reveal-tiles${inView ? ' reveal-in' : ''}`} aria-hidden="true">
-        {REVEAL_TILES.map(t => (
-          <div key={t.key} className="reveal-tile" style={{ transitionDelay: `${t.delay}ms` }} />
-        ))}
-      </div>
-    </div>
-  )
+  return <div className="reveal">{children}</div>
 }
 
 const HERO_PHOTO_SECONDS = 3.4 // тривалість показу одного фото в слоті
@@ -168,31 +138,32 @@ export default function Landing({ user, profile }) {
     <div className="landing-page">
 
       {/* TOP BAR */}
-      <header className="landing-topbar">
-        <div className="container landing-topbar-row">
-          <div className="topbar-actions">
-            <button className="icon-btn icon-btn--metal" onClick={() => nav(-1)} aria-label="Назад">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <header className="pub-bar">
+        <div className="pub-bar-row">
+          <div className="pub-bar-l">
+            <button className="pub-ico" onClick={() => nav(-1)} aria-label="Назад">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <button className="icon-btn icon-btn--metal" onClick={() => window.location.reload()} aria-label="Оновити">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <button className="pub-ico" onClick={() => window.location.reload()} aria-label="Оновити">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="23 4 23 10 17 10"/>
                 <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
               </svg>
             </button>
           </div>
-          <div className="logo">
-            <div className="logo-icon"><img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="Juno"/></div>
+          <div className="pub-bar-title">
+            <img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="Juno"/>
             Juno
           </div>
-          <LangSwitch style={{ minHeight: 36, padding: "6px 8px", fontSize: 13, maxWidth: 110 }} />
-          <button className="btn-login landing-topbar-login" onClick={goRegister}>
-            {user ? 'Кабінет' : 'Увійти'}
-          </button>
+          <div className="pub-bar-r">
+            <button className="fg-btn fg-btn--primary fg-btn--sm" onClick={goRegister}>
+              {user ? 'Кабінет' : 'Увійти'}
+            </button>
+          </div>
         </div>
       </header>
 
-      <div className="container">
+      <div className="fg-page pub-body">
 
         {/* HERO */}
         <section className="hero">
@@ -203,22 +174,22 @@ export default function Landing({ user, profile }) {
               <PhotoCollageSlot photos={collageSlots[2]} phase={-8} className="hp-slot-c" />
             </div>
           )}
-          <h1>Записи</h1>
-          <button className="hero-cta" onClick={goAuth}><span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="calendar" size={20}/>Записатись</span></button>
+          <h1 className="fg-title">Записи</h1>
+          <button className="fg-btn fg-btn--primary hero-cta" onClick={goAuth}><MetalIcon name="calendar" size={20}/>Записатись</button>
         </section>
 
         {/* INSTRUCTOR */}
         <Reveal>
         <section className="lsection">
-          <div className="instructor-card">
-            <div className="instructor-avatar" style={{display:'flex',alignItems:'center',justifyContent:'center',fontSize:32,background:'var(--accent-bg, #eee)',overflow:'hidden'}}>
+          <div className="fg-card instructor-card">
+            <div className="instructor-avatar">
               {instructorPhoto
-                ? <img src={instructorPhoto} alt={instructorName} style={{width:'100%',height:'100%',objectFit:'cover'}}/>
+                ? <img src={instructorPhoto} alt={instructorName}/>
                 : <MetalIcon name="user" size={40}/>}
             </div>
             <div className="instructor-info">
-              <div className="instructor-name">{instructorName}</div>
-              <div className="instructor-role">Майстер</div>
+              <div className="fg-h2 instructor-name">{instructorName}</div>
+              <div className="fg-muted instructor-role">Майстер</div>
             </div>
           </div>
         </section>
@@ -228,10 +199,10 @@ export default function Landing({ user, profile }) {
         {instructorAbout && (
         <Reveal>
         <section className="lsection">
-          <h2>Портфоліо</h2>
-          <div className={`about-text${aboutIsLong && !aboutOpen ? ' clamped' : ''}`}>{instructorAbout}</div>
+          <h2 className="fg-h2">Портфоліо</h2>
+          <div className={`fg-card fg-text about-text${aboutIsLong && !aboutOpen ? ' clamped' : ''}`}>{instructorAbout}</div>
           {aboutIsLong && (
-            <button className="about-more" onClick={() => setAboutOpen(o => !o)}>
+            <button className="fg-btn about-more" onClick={() => setAboutOpen(o => !o)}>
               {aboutOpen ? 'Згорнути' : 'Читати далі'}
             </button>
           )}
@@ -243,13 +214,13 @@ export default function Landing({ user, profile }) {
         {salonServices.length > 0 ? (
         <Reveal>
         <section className="lsection">
-          <h2>Скільки коштує запис</h2>
+          <h2 className="fg-h2">Скільки коштує запис</h2>
           <div className="pricing-bubbles">
             {salonServices.map(sv => (
-              <div key={sv.id || sv.name} className="pricing-bubble" style={{ '--c': colorOfService(sv.colorId) }}>
-                <div className="pricing-bubble-lbl">{sv.name}</div>
+              <div key={sv.id || sv.name} className="fg-card pricing-bubble" style={{ '--c': colorOfService(sv.colorId) }}>
+                <div className="fg-h2 pricing-bubble-lbl">{sv.name}</div>
                 <div className="pricing-bubble-num">{sv.price}<span>₴</span></div>
-                {Number(sv.duration) > 0 && <div className="pricing-bubble-sub">{`${sv.duration} хв`}</div>}
+                {Number(sv.duration) > 0 && <div className="fg-muted pricing-bubble-sub">{`${sv.duration} хв`}</div>}
               </div>
             ))}
           </div>
@@ -258,22 +229,22 @@ export default function Landing({ user, profile }) {
         ) : (schoolService || privateService) && (
         <Reveal>
         <section className="lsection">
-          <h2>Скільки коштує запис</h2>
+          <h2 className="fg-h2">Скільки коштує запис</h2>
           <div className="pricing-bubbles">
             {schoolService && (
-              <div className="pricing-bubble" style={{ '--c': colorOfService(schoolService.colorId) }}>
+              <div className="fg-card pricing-bubble" style={{ '--c': colorOfService(schoolService.colorId) }}>
                 <div className="pricing-bubble-icon"><MetalIcon name="calendar" size={28}/></div>
-                <div className="pricing-bubble-lbl">Стандарт</div>
+                <div className="fg-h2 pricing-bubble-lbl">Стандарт</div>
                 <div className="pricing-bubble-num">{schoolService.price}<span>{`${curSym()}/год`}</span></div>
-                {schoolService2h && <div className="pricing-bubble-sub">2 год — <b>{money(schoolService2h.price)}</b></div>}
+                {schoolService2h && <div className="fg-muted pricing-bubble-sub">2 год — <b>{money(schoolService2h.price)}</b></div>}
               </div>
             )}
             {privateService && (
-              <div className="pricing-bubble" style={{ '--c': colorOfService(privateService.colorId) }}>
+              <div className="fg-card pricing-bubble" style={{ '--c': colorOfService(privateService.colorId) }}>
                 <div className="pricing-bubble-icon"><MetalIcon name="user" size={28}/></div>
-                <div className="pricing-bubble-lbl">Індивідуальні</div>
+                <div className="fg-h2 pricing-bubble-lbl">Індивідуальні</div>
                 <div className="pricing-bubble-num">{privateService.price}<span>{`${curSym()}/год`}</span></div>
-                {privateService2h && <div className="pricing-bubble-sub">2 год — <b>{money(privateService2h.price)}</b></div>}
+                {privateService2h && <div className="fg-muted pricing-bubble-sub">2 год — <b>{money(privateService2h.price)}</b></div>}
               </div>
             )}
           </div>
@@ -285,22 +256,22 @@ export default function Landing({ user, profile }) {
         {nearestSlot && (
         <Reveal>
         <section className="lsection">
-          <h2>Найближчі вільні місця</h2>
+          <h2 className="fg-h2">Найближчі вільні місця</h2>
 
-          <div className="next-slot-card">
-            <div className="next-slot-lbl">Найближче вікно</div>
+          <div className="fg-card fg-card--accent next-slot-card">
+            <div className="fg-label fg-center next-slot-lbl">Найближче вікно</div>
             <div className="next-slot-big">{slotDayLabel(nearestSlot.date)}, {slotDateShort(nearestSlot.date)} · {nearestSlot.time}</div>
-            <div className="next-slot-sub">
+            <div className="fg-muted fg-center next-slot-sub">
               {upcomingSlots.length > 1
                 ? `Ще ${upcomingSlots.length - 1} вільних варіантів цього тижня`
                 : 'Встигни записатись, поки є місце'}
             </div>
-            <button className="next-slot-cta" onClick={goBookSlot}><span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="calendar" size={20}/>Забронювати</span></button>
+            <button className="fg-btn fg-btn--primary next-slot-cta" onClick={goBookSlot}><MetalIcon name="calendar" size={20}/>Забронювати</button>
           </div>
 
           {upcomingSlots.length > 1 && (
             <>
-              <div className="slot-chips-lbl">Або обери інший час</div>
+              <div className="fg-label slot-chips-lbl">Або обери інший час</div>
               <div className="slot-chips">
                 {upcomingSlots.map((s, i) => (
                   <button
@@ -324,18 +295,18 @@ export default function Landing({ user, profile }) {
         {reviews.length > 0 && (
         <Reveal>
         <section className="lsection">
-          <h2>Що кажуть клієнти</h2>
+          <h2 className="fg-h2">Що кажуть клієнти</h2>
           <div className="reviews-scroll">
             {reviews.map(rv => (
-              <div className="review-card" key={`${rv.uid}_${rv.id}`}>
+              <div className="fg-card review-card" key={`${rv.uid}_${rv.id}`}>
                 <div className="review-stars">{'★'.repeat(rv.rating || 0)}{'☆'.repeat(5 - (rv.rating || 0))}</div>
-                {rv.text && <div className="review-text">{rv.text}</div>}
+                {rv.text && <div className="fg-text review-text">{rv.text}</div>}
                 <div className="review-author">
                   <MetalIcon square size={34} color="#15803d">{(rv.studentName || 'У').trim()[0].toUpperCase()}</MetalIcon>
                   <div>
-                    <div className="review-name">{rv.studentName || 'Клієнт'}</div>
-                    {rv.createdAt && <div className="review-date">{new Date(rv.createdAt).toLocaleDateString('uk-UA')}</div>}
-                    {masters.length > 1 && rv.masterId && masters.find(m => m.id === rv.masterId) && <div className="review-date">{`Майстер: ${masters.find(m => m.id === rv.masterId).name}`}</div>}
+                    <div className="fg-h2 review-name">{rv.studentName || 'Клієнт'}</div>
+                    {rv.createdAt && <div className="fg-muted review-date">{new Date(rv.createdAt).toLocaleDateString('uk-UA')}</div>}
+                    {masters.length > 1 && rv.masterId && masters.find(m => m.id === rv.masterId) && <div className="fg-muted review-date">{`Майстер: ${masters.find(m => m.id === rv.masterId).name}`}</div>}
                   </div>
                 </div>
               </div>
@@ -349,8 +320,8 @@ export default function Landing({ user, profile }) {
         {instructorPhone && (
         <Reveal>
         <section className="lsection">
-          <h2>Звʼязатись зі мною</h2>
-          <div className="contacts">
+          <h2 className="fg-h2">Звʼязатись зі мною</h2>
+          <div className="fg-card contacts">
             <div className="contact-icon-row">
               <a href={`tel:${instructorPhone}`} className="contact-icon-btn contact-icon-btn--call" aria-label="Зателефонувати">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.24 1.01l-2.21 2.21z"/></svg>
@@ -374,8 +345,8 @@ export default function Landing({ user, profile }) {
         {(hasMeetPin || instructorAddress) && (
         <Reveal>
         <section className="lsection">
-          <h2>Місце зустрічі</h2>
-          <div className="map-card">
+          <h2 className="fg-h2">Місце зустрічі</h2>
+          <div className="fg-card map-card">
             <iframe
               className="map-iframe"
               src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`}
@@ -386,10 +357,10 @@ export default function Landing({ user, profile }) {
             <div className="map-overlay">
               <div className="map-pin"><MetalIcon name="pin" size={28}/></div>
               <div>
-                <div className="contact-label">Адреса</div>
-                <div className="contact-val">{instructorAddress || 'Точка зустрічі на карті'}</div>
+                <div className="fg-label contact-label">Адреса</div>
+                <div className="fg-text contact-val">{instructorAddress || 'Точка зустрічі на карті'}</div>
               </div>
-              <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noreferrer" className="map-route-btn">Маршрут</a>
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noreferrer" className="fg-btn fg-btn--primary fg-btn--sm map-route-btn">Маршрут</a>
             </div>
           </div>
         </section>
@@ -400,14 +371,14 @@ export default function Landing({ user, profile }) {
         {instructorTerms && (
         <Reveal>
         <section className="lsection">
-          <button className="terms-btn" onClick={() => setTermsOpen(o => !o)}>
+          <button className="fg-card terms-btn" onClick={() => setTermsOpen(o => !o)}>
             <div className="terms-ico"><MetalIcon name="note" size={28}/></div>
-            <div className="terms-btn-label">Умови відвідування записів</div>
+            <div className="fg-h2 terms-btn-label">Умови відвідування записів</div>
             <div className={`terms-chevron${termsOpen ? ' open' : ''}`}>›</div>
           </button>
           {termsOpen && (
-            <div className="terms-content">
-              <div className="terms-text" style={{whiteSpace:'pre-line',padding:'12px 16px'}}>{instructorTerms}</div>
+            <div className="fg-card terms-content">
+              <div className="fg-muted terms-text">{instructorTerms}</div>
             </div>
           )}
         </section>
@@ -416,7 +387,8 @@ export default function Landing({ user, profile }) {
 
         {/* FOOTER */}
         <div className="footer">
-          <button className="footer-cta" onClick={goAuth}>{salonOn ? 'Записатись зараз' : <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="user" size={20}/>Записатись зараз</span>}</button>
+          <button className="fg-btn fg-btn--primary footer-cta" onClick={goAuth}>{salonOn ? 'Записатись зараз' : <><MetalIcon name="user" size={20}/>Записатись зараз</>}</button>
+          <div className="footer-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
           <div>© 2026 Juno.</div>
           <div className="devby">
             <small>Розробка та дизайн</small>

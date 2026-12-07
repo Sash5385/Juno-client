@@ -833,7 +833,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
   }
 
   return (
-    <div className="fade-up book-tab">
+    <div className="book-tab">
       {ToastEl}
 
       {/* USER BANNER */}
@@ -848,69 +848,51 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
 
       {/* NEXT LESSON BANNER */}
       {nextLesson && nextLessonLabel && (
-        <div style={{
-          background:'linear-gradient(135deg,rgba(91,155,255,0.13),rgba(37,99,235,0.08))',
-          border:'1px solid rgba(91,155,255,0.25)',
-          borderRadius:12, padding:'10px 14px',
-          display:'flex', alignItems:'center', gap:10, marginTop:8, marginBottom:8,
-        }}>
+        <div className="fg-card fg-card--accent cab-note">
           <MetalIcon name="calendar" size={26}/>
-          <div style={{flex:1, minWidth:0}}>
-            <div className="nl-title" style={{fontWeight:700, fontSize:13}}>Найближчий запис</div>
-            <div style={{color:'var(--text)', fontSize:12, marginTop:2}}>{nextLessonLabel}</div>
+          <div className="fg-grow">
+            <div className="fg-text cab-note-title">Найближчий запис</div>
+            <div className="fg-muted">{nextLessonLabel}</div>
           </div>
           {nextLesson.status === 'pending' && (
-            <div className="nl-pending" style={{fontSize:11, fontWeight:700, padding:'2px 8px', borderRadius:6, flexShrink:0}}>очікує</div>
+            <div className="fg-chip cab-chip-gold">очікує</div>
           )}
         </div>
       )}
 
       {/* ПАКЕТИ клієнта */}
       {packages.filter(p => p.left > 0 && (!p.expiresAt || p.expiresAt > Date.now())).map(p => (
-        <div key={p.id} style={{
-          background:'linear-gradient(135deg,rgba(247,201,72,0.14),rgba(247,201,72,0.05))', border:'1px solid rgba(247,201,72,0.3)',
-          borderRadius:12, padding:'9px 14px', display:'flex', alignItems:'center', gap:10, marginTop:8, marginBottom:4,
-        }}>
+        <div key={p.id} className="fg-card cab-note cab-note--gold">
           <MetalIcon name="ticket" size={26}/>
-          <div style={{minWidth:0}}>
-            <div style={{fontWeight:700, fontSize:13, color:'var(--text)'}}>{`${p.name}: лишилось ${p.left} з ${p.total}`}</div>
-            <div style={{fontSize:11, color:'var(--dim)'}}>{expiresLabel(p)}</div>
+          <div className="fg-grow">
+            <div className="fg-text cab-note-title">{`${p.name}: лишилось ${p.left} з ${p.total}`}</div>
+            <div className="fg-muted">{expiresLabel(p)}</div>
           </div>
         </div>
       ))}
 
       {/* LESSON BALANCE BANNER */}
       {(profile?.lessonBalance > 0) && (
-        <div style={{
-          background:'linear-gradient(135deg, #16a34a22, #4ade8022)',
-          border:'1px solid #4ade8044',
-          borderRadius:12,
-          padding:'10px 14px',
-          display:'flex',
-          alignItems:'center',
-          gap:10,
-          marginTop: nextLesson && nextLessonLabel ? 0 : 8,
-          marginBottom:8,
-        }}>
+        <div className="fg-card cab-note cab-note--green">
           <MetalIcon name="ticket" size={26}/>
-          <div>
-            <div style={{color:'var(--ok)', fontWeight:600, fontSize:14}}>
+          <div className="fg-grow">
+            <div className="fg-text cab-note-title" style={{color:'var(--green)'}}>
               Передоплачено {profile.lessonBalance} {profile.lessonBalance === 1 ? 'запис' : profile.lessonBalance < 5 ? 'записи' : 'записів'}
             </div>
-            <div style={{color:'var(--dim)', fontSize:12}}>Бронюйте — записи вже оплачені</div>
+            <div className="fg-muted">Бронюйте — записи вже оплачені</div>
           </div>
         </div>
       )}
 
       {salonMode && (
-        <div style={{ marginBottom: 14 }}>
-          <div className="section-title" style={{color:'var(--text)', fontSize:13, textAlign:'center'}}>{needMaster ? 'Оберіть майстра' : 'Майстер'}</div>
+        <div className="cab-sec">
+          <div className="fg-label cab-sec-title">{needMaster ? 'Оберіть майстра' : 'Майстер'}</div>
           {needMaster ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 520, margin: '0 auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {masters.map(m => {
               const ph = works[m.id] || []
               return (
-                <div key={m.id} style={{ borderRadius: 16, border: '1px solid var(--border, rgba(255,255,255,0.14))', background: 'rgba(255,255,255,0.05)', padding: 12 }}>
+                <div key={m.id} className="fg-card" style={{ padding: 12 }}>
                   <button onClick={() => pickMaster(m.id)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', color: 'var(--text)', textAlign: 'left' }}>
                     <span style={{ width: 40, height: 40, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, background: `color-mix(in srgb, ${m.color} 30%, transparent)`, border: `1.5px solid ${m.color}` }}>{getInitials(m.name)}</span>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
@@ -932,17 +914,13 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
             })}
           </div>
           ) : (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div className="fg-grid-2 master-grid">
             {masters.map(m => {
               const on = m.id === pickedMaster
               return (
-                <button key={m.id} onClick={() => pickMaster(m.id)} style={{
-                  display: 'flex', alignItems: 'center', gap: 8, padding: needMaster ? '14px 18px' : '8px 14px', borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit',
-                  fontSize: needMaster ? 15 : 13, fontWeight: 700, color: 'var(--text)',
-                  border: `1.5px solid ${on ? m.color : 'var(--border, rgba(255,255,255,0.14))'}`,
-                  background: on ? `color-mix(in srgb, ${m.color} 28%, transparent)` : 'rgba(255,255,255,0.05)',
-                }}>
-                  <span style={{ width: 12, height: 12, borderRadius: '50%', background: m.color, flexShrink: 0 }} />{m.name}
+                <button key={m.id} type="button" onClick={() => pickMaster(m.id)} className={`master-tile${on ? ' on' : ''}`} style={{ '--mc': m.color }}>
+                  <span className="master-dot" />
+                  <span className="master-name">{m.name}</span>
                 </button>
               )
             })}
@@ -956,7 +934,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
       {/* 1. ПОСЛУГА (і допуслуги) — спершу послуга: від неї залежать тривалість і вільні дні; показуємо, коли є з чого обирати */}
       {showSvcStep && (
         <>
-          <div className="section-title" style={{color:'var(--text)', fontSize:13, textAlign:'center'}}>1. Послуга</div>
+          <div className="fg-label cab-sec-title">1. Послуга</div>
           {services.length > 1 && (
             <div className="service-grid">
               {services.map(svc => {
@@ -970,22 +948,18 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                   <div
                     key={svc.id}
                     className={`svc-tile${isSelected ? ' selected' : ''}`}
-                    style={{
-                      position:'relative', padding:'10px 8px',
-                      borderColor: isSelected ? svcColor : undefined,
-                      boxShadow: isSelected ? `0 0 0 2px ${svcColor}55, var(--shadow)` : undefined,
-                    }}
+                    style={{ '--sc': svcColor }}
                     onClick={() => setSelectedService(svc)}
                   >
                     {isSelected && (
                       <MetalIcon name="check" size={14} color={svcColor} style={{position:'absolute', top:8, right:8}}/>
                     )}
-                    <div style={{width:10, height:10, borderRadius:'50%', background:svcColor, margin:'0 auto 6px'}}></div>
+                    <div className="svc-dot"></div>
                     <div className="svc-title">{stripDurationSuffix(svc.name)}</div>
                     <div className="svc-dur">{formatDurShort(svc.duration || 60)}</div>
-                    <div style={{fontSize:12, fontWeight:700, color:'var(--dim)', marginTop:2}}>{price > 0 ? `${money(price, ' ')}` : ''}</div>
+                    <div className="svc-price">{price > 0 ? `${money(price, ' ')}` : ''}</div>
                     {normAddons(svc.addons).length > 0 && (
-                      <div style={{fontSize:11, color:'var(--faint)', marginTop:3}}>+ допуслуги</div>
+                      <div className="svc-dur">+ допуслуги</div>
                     )}
                   </div>
                 )
@@ -994,14 +968,14 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
           )}
           {svcAddons.length > 0 && (
             <>
-              <div style={{fontSize:12, fontWeight:700, color:'var(--text)', textAlign:'center', margin:'12px 0 6px'}}>Допуслуги <span style={{color:'var(--dim)', fontWeight:600}}>(необов'язково)</span></div>
+              <div className="fg-label cab-sec-title" style={{marginTop:'var(--sp-2)'}}>Допуслуги <span style={{textTransform:'none', fontWeight:'var(--fw-semi)'}}>(необов'язково)</span></div>
               <div className="dur-switch">
                 {svcAddons.map(a => {
                   const on = addonIds.includes(a.id)
                   return (
-                    <button key={a.id} type="button" className={`dur-pill${on ? ' active' : ''}`} onClick={() => toggleAddon(a.id)} style={{padding:'8px 6px'}}>
-                      <div style={{fontSize:12, fontWeight:800}}>{on ? '✓ ' : '+ '}{a.name}</div>
-                      <div style={{fontSize:11, fontWeight:700, opacity:0.9, marginTop:2}}>{a.price > 0 ? `${money(a.price, ' ')}` : 'безкоштовно'}{a.minutes > 0 ? ` · +${a.minutes} хв` : ''}</div>
+                    <button key={a.id} type="button" className={`dur-pill${on ? ' active' : ''}`} onClick={() => toggleAddon(a.id)}>
+                      <div className="dur-pill-t">{on ? '✓ ' : '+ '}{a.name}</div>
+                      <div className="dur-pill-s">{a.price > 0 ? `${money(a.price, ' ')}` : 'безкоштовно'}{a.minutes > 0 ? ` · +${a.minutes} хв` : ''}</div>
                     </button>
                   )
                 })}
@@ -1012,13 +986,13 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
       )}
 
       {/* 2. ДАТА */}
-      <div className="section-title" style={{color:'var(--text)', fontSize:13, textAlign:'center'}}>{showSvcStep ? '2. Дата' : '1. Дата'}</div>
+      <div className="fg-label cab-sec-title">{showSvcStep ? '2. Дата' : '1. Дата'}</div>
       <div className="cal-card" onTouchStart={handleCalTouchStart} onTouchEnd={handleCalTouchEnd}>
         <div className="cal-head">
           <button className="cal-nav-btn" aria-label="Попередній місяць" onClick={prevMonth}>‹</button>
           <div className="cal-month">
             {getMonthName(viewMonth.getMonth())}
-            <span style={{color:'var(--faint)', fontWeight:600, marginLeft:5}}>{viewMonth.getFullYear()}</span>
+            <span style={{color:'var(--faint)', fontWeight:'var(--fw-semi)', marginLeft:5}}>{viewMonth.getFullYear()}</span>
           </div>
           <button className="cal-nav-btn" aria-label="Наступний місяць" onClick={nextMonth}>›</button>
         </div>
@@ -1065,13 +1039,13 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
       {/* 3. ЧАС */}
       {selectedDate && (
         <>
-          <div ref={timeSectionRef} className="section-title" style={{color:'var(--text)', fontSize:13, textAlign:'center'}}>
+          <div ref={timeSectionRef} className="fg-label cab-sec-title">
             {`${showSvcStep ? 3 : 2}. Час (${selectedDate.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' })})`}
           </div>
           {loading ? (
             <div style={{textAlign:'center', padding:'24px'}}><div className="spinner" style={{margin:'0 auto'}}></div></div>
           ) : slotsList.length === 0 ? (
-            <div style={{textAlign:'center', padding:'24px', color:'var(--dim)', fontSize:'13px'}}>
+            <div className="fg-muted fg-center" style={{padding:'var(--sp-6)'}}>
               На цю дату немає слотів
             </div>
           ) : (
@@ -1105,18 +1079,18 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                       >
                         <div className="slot-time">{slot.time}</div>
                         {isExactlyMine ? (
-                          <div className="slot-mine" style={{fontSize:11, fontWeight:700}}>ваш</div>
+                          <div className="slot-mine" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>ваш</div>
                         ) : isPartOfMyBooking ? null
                         : isMyReserved ? (
-                          <div style={{fontSize:11, color:'inherit', fontWeight:700}}>ваш!</div>
+                          <div style={{fontSize:'var(--fs-xs)', color:'inherit', fontWeight:'var(--fw-bold)'}}>ваш!</div>
                         ) : isLunch ? (
-                          <div style={{fontSize:11, opacity:0.75}}>обід</div>
+                          <div style={{fontSize:'var(--fs-xs)', opacity:0.75}}>обід</div>
                         ) : isVipLocked ? (
-                          <div style={{fontSize:11, opacity:0.75}}><MetalIcon name="crown" size={16}/></div>
+                          <div style={{fontSize:'var(--fs-xs)', opacity:0.75}}><MetalIcon name="crown" size={16}/></div>
                         ) : isTakenByOthers || isOverlap ? (
-                          <div style={{fontSize:11, opacity:0.85}}>зайнято</div>
+                          <div style={{fontSize:'var(--fs-xs)', opacity:0.85}}>зайнято</div>
                         ) : slot.totalSurcharge ? (
-                          <div className="slot-sur" style={{fontSize:11, fontWeight:700}}>{money(slot.totalPrice)}</div>
+                          <div className="slot-sur" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{money(slot.totalPrice)}</div>
                         ) : isMyQueue ? (
                           <div className="slot-queue">
                             <MetalIcon name="user" size={10} color="currentColor"/>
@@ -1127,16 +1101,16 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                         ) : (
                           // Тривалість і ціна прямо на плитці — як в ID4
                           <div style={{display:'flex', flexDirection:'column', alignItems:'center', gap:1}}>
-                            <div className="slot-dur" style={{fontSize:11, fontWeight:700}}>{formatDurShort(Math.round((slot.needHours || slot.slotDurHours || baseDurationHours) * 60))}</div>
+                            <div className="slot-dur" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{formatDurShort(Math.round((slot.needHours || slot.slotDurHours || baseDurationHours) * 60))}</div>
                             {slot.totalPrice > 0 && (
-                              <div className="slot-price" style={{fontSize:11, fontWeight:700}}>{money(slot.totalPrice)}</div>
+                              <div className="slot-price" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{money(slot.totalPrice)}</div>
                             )}
                             {isGroup && (
                               (() => {
                                 // Останні 1–2 місця в групі — підсвічуємо, щоб клієнт не відкладав запис
                                 const few = slot.joinGroup && slot.groupLeft > 0 && slot.groupLeft <= 2
                                 return (
-                                  <div style={{fontSize:11, fontWeight:800, color: few ? '#fb923c' : 'var(--info)', ...(few ? {background:'rgba(251,146,60,.16)', border:'1px solid rgba(251,146,60,.45)', borderRadius:8, padding:'1px 6px'} : {})}}>
+                                  <div style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)', color: few ? '#fb923c' : 'var(--info)', ...(few ? {background:'rgba(251,146,60,.16)', border:'1px solid rgba(251,146,60,.45)', borderRadius:8, padding:'1px 6px'} : {})}}>
                                     <span style={{display:'inline-flex',alignItems:'center',gap:4}}>
                                       {few ? '🔥' : <MetalIcon name="users" size={16}/>}
                                       {few ? seatsLabel(slot.groupLeft) : slot.joinGroup ? seatsLabel(slot.groupLeft) : `до ${capacityOf(selectedService)}`}
@@ -1150,15 +1124,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                       </button>
                       {isMyQueue && (
                         <button
+                          className="slot-leave"
                           onClick={() => leaveQueue(user.uid, formatDateYMD(selectedDate), slot.time)}
-                          style={{
-                            position:'absolute', top:-8, right:-8,
-                            width:22, height:22, borderRadius:'50%',
-                            background:'rgba(239,68,68,0.9)', border:'none', cursor:'pointer',
-                            display:'flex', alignItems:'center', justifyContent:'center',
-                            fontSize:11, color:'white', fontWeight:900, lineHeight:1,
-                            boxShadow:'0 2px 6px rgba(239,68,68,0.6)', zIndex:5,
-                          }}
                           title="Вийти з черги"
                         >✕</button>
                       )}
@@ -1172,7 +1139,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                   return un && !queueMap[sl.time]?.mine && !sl.offeredTo?.[user?.uid] && !sl.isMyBooked && !sl.isPartOfMyBooking && selectedTime !== sl.time && selectedTime2 !== sl.time
                 }).length
                 return busyN > 0 || showTaken ? (
-                  <button className="cal-add-btn" style={{margin:'8px auto 0', display:'flex', minHeight:32}} onClick={() => setShowTaken(v => !v)}>
+                  <button className="fg-btn" onClick={() => setShowTaken(v => !v)}>
                     {showTaken ? 'Сховати зайняті' : `Зайняті (${busyN}) — стати в чергу`}
                   </button>
                 ) : null
@@ -1185,11 +1152,11 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                   в черзі
                 </div>
               </div>
-              <Hint style={{marginTop:8}}>
+              <Hint>
                 Якщо ваш бажаний час зайнятий — ви можете стати на нього в чергу. Як тільки він звільниться, ви зможете записатися.
               </Hint>
               {baseDurationHours === 1 && (
-                <Hint style={{marginTop:8}}>
+                <Hint>
                   Щоб записатись на 2 години поспіль — оберіть два сусідні вільні слоти.
                 </Hint>
               )}
@@ -1216,56 +1183,35 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
         const totalPrice = servicePrice + addonTot.price
         const dateLabel = formatDateYMD(selectedDate).slice(-5).split('-').reverse().join('.')
         return (
-          <div ref={ctaSectionRef}>
+          <div ref={ctaSectionRef} className="cab-cta">
             {ctaFixed != null ? (
-              <div style={{
-                marginTop:12, padding:'10px 14px', borderRadius:12,
-                background:'rgba(74,222,128,0.08)', border:'1px solid rgba(74,222,128,0.35)',
-                fontSize:13, color:'var(--ok)', fontWeight:700, textAlign:'center',
-              }}>
+              <div className="cab-box cab-box--green">
                 Фіксована ціна: <strong>{money(ctaFixed)}</strong>
               </div>
             ) : (!pkgOn && surcharge > 0) ? (
-              <div style={{
-                marginTop:12, padding:'12px 14px', borderRadius:12,
-                background:'rgba(247,201,72,0.08)', border:'1px solid rgba(247,201,72,0.35)',
-                display:'flex', flexDirection:'column', gap:4,
-              }}>
-                <div style={{fontSize:13, color:'var(--warn)', fontWeight:700}}>
+              <div className="cab-box cab-box--gold">
+                <div style={{fontSize:'var(--fs-sm)', color:'var(--warn)', fontWeight:'var(--fw-bold)'}}>
                   <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="warn" size={18}/>Ціна за цей час: <strong>{money(servicePrice)}</strong></span>
                 </div>
-                <div style={{fontSize:11, color:'var(--warn)'}}>
+                <div style={{fontSize:'var(--fs-xs)', color:'var(--warn)'}}>
                   {customPriceAmt != null ? 'Індивідуальна' : 'Стандартна'} {money(baseP)} + надбавка +{money(surcharge)}{customPriceAmt == null && discountAmt > 0 ? ` − знижка ${money(discountAmt * baseHours)}` : ''}
                 </div>
               </div>
             ) : servicePrice > 0 ? (
-              <div style={{
-                marginTop:12, padding:'8px 14px', borderRadius:12,
-                background:'var(--field-bg)', border:'1px solid var(--field-bd)',
-                fontSize:12, color:'var(--dim)', textAlign:'center',
-              }}>
+              <div className="cab-box">
                 Вартість запису: <strong style={{color:'var(--text)'}}>{money(servicePrice)}</strong>
-                {customPriceAmt == null && discountAmt > 0 && <span style={{marginLeft:6, color:'var(--ok)', fontSize:11}}>−{money(discountAmt * baseHours)}</span>}
+                {customPriceAmt == null && discountAmt > 0 && <span style={{marginLeft:6, color:'var(--ok)', fontSize:'var(--fs-xs)'}}>−{money(discountAmt * baseHours)}</span>}
               </div>
             ) : null}
             {pkgAvail && (
-              <button type="button" onClick={() => setUsePackage(v => !v)} style={{
-                display:'flex', alignItems:'center', gap:10, width:'100%', marginTop:12, padding:'10px 14px', borderRadius:12, cursor:'pointer', fontFamily:'inherit', textAlign:'left',
-                background: pkgOn ? 'rgba(74,222,128,0.08)' : 'var(--field-bg)',
-                border: pkgOn ? '1px solid rgba(74,222,128,0.35)' : '1px solid var(--field-bd)',
-                fontSize:13, fontWeight:700, color: pkgOn ? 'var(--ok)' : 'var(--dim)',
-              }}>
+              <button type="button" className={`cab-box cab-pkg${pkgOn ? ' on' : ''}`} onClick={() => setUsePackage(v => !v)}>
                 <MetalIcon name="ticket" size={18}/>
-                <span style={{flex:1}}>Списати з пакета «{pkgAvail.name}» <span style={{fontWeight:600, color:'var(--dim)'}}>(лишилось {pkgAvail.left}, {expiresLabel(pkgAvail)})</span></span>
+                <span style={{flex:1}}>Списати з пакета «{pkgAvail.name}» <span style={{fontWeight:'var(--fw-semi)', color:'var(--dim)'}}>(лишилось {pkgAvail.left}, {expiresLabel(pkgAvail)})</span></span>
                 <span>{pkgOn ? '✓' : '○'}</span>
               </button>
             )}
             {chosenAddons.length > 0 && (
-              <div style={{
-                marginTop:8, padding:'8px 14px', borderRadius:12,
-                background:'var(--field-bg)', border:'1px solid var(--field-bd)',
-                fontSize:12, color:'var(--dim)', textAlign:'center', lineHeight:1.5,
-              }}>
+              <div className="cab-box">
                 <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="plus" size={16}/>{addonsLabel(chosenAddons)}: <strong style={{color:'var(--text)'}}>+{money(addonTot.price)}</strong>{addonTot.minutes > 0 ? ` · +${addonTot.minutes} хв` : ''}</span>
                 <div>Разом: <strong style={{color:'var(--text)'}}>{money(totalPrice)}</strong> · {formatDurShort(Math.round(durationHours * 60))}</div>
               </div>
@@ -1276,15 +1222,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
               placeholder="Коментар для майстра (необов'язково)…"
               maxLength={120}
               rows={2}
-              style={{
-                width:'100%', marginTop:10, padding:'10px 12px',
-                borderRadius:12, border:'1px solid var(--field-bd)',
-                background:'var(--field-bg)', color:'var(--text)',
-                fontSize:13, fontFamily:'inherit', resize:'none',
-                boxSizing:'border-box', outline:'none',
-              }}
+              className="fg-input cab-textarea"
             />
-            <button className="btn-primary" style={{marginTop:8}} onClick={() => handleBook()} disabled={submitting}>
+            <button className="fg-btn fg-btn--primary" onClick={() => handleBook()} disabled={submitting}>
               {submitting ? 'Записуємо...' : `✓ Записатись ${dateLabel} о ${ctaStart}${durationHours > baseDurationHours ? ` на ${formatDurShort(Math.round(durationHours * 60))}` : ''}${totalPrice ? ` · ${money(totalPrice)}` : ''}`}
             </button>
           </div>
@@ -1307,10 +1247,10 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
               {intakeForm.fields.map(f => {
                 const val = intakeAnswers[f.id] || ''
                 const set = (v) => setIntakeAnswers(a => ({ ...a, [f.id]: v }))
-                const box = { width:'100%', padding:'10px 12px', borderRadius:12, border:'1px solid var(--field-bd)', background:'var(--field-bg)', color:'var(--text)', fontSize:14, fontFamily:'inherit', boxSizing:'border-box', outline:'none' }
+                const box = { width:'100%', padding:'10px 12px', borderRadius:12, border:'1px solid var(--field-bd)', background:'var(--field-bg)', color:'var(--text)', fontSize:'var(--fs-md)', fontFamily:'inherit', boxSizing:'border-box', outline:'none' }
                 return (
                   <div key={f.id}>
-                    <div style={{fontSize:12, fontWeight:700, color:'var(--text)', marginBottom:5}}>{f.label}{f.required && <span style={{color:'var(--bad)'}}> *</span>}</div>
+                    <div style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)', color:'var(--text)', marginBottom:5}}>{f.label}{f.required && <span style={{color:'var(--bad)'}}> *</span>}</div>
                     {f.type === 'text' && <input value={val} maxLength={200} onChange={e => set(e.target.value)} style={box} />}
                     {f.type === 'date' && <input type="date" value={val} onChange={e => set(e.target.value)} style={box} />}
                     {f.type === 'yesno' && (
@@ -1409,8 +1349,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                   <span className="lbl">Ціна</span>
                   <span className="val" style={{color:'var(--gold)'}}>
                     {money(successData.price != null ? successData.price : lessonPrice(successData.durationHours, successData.surcharge || 0), ' ')}
-                    {successData.surcharge > 0 && !successData.packageName && <span style={{fontSize:11, color:'var(--gold)'}}> (+{money(successData.surcharge)})</span>}
-                    {customPriceAmt == null && discountAmt > 0 && !successData.packageName && <span style={{fontSize:11, color:'var(--ok)', marginLeft:4}}>−{money(discountAmt * (successData.baseHours ?? successData.durationHours))}</span>}
+                    {successData.surcharge > 0 && !successData.packageName && <span style={{fontSize:'var(--fs-xs)', color:'var(--gold)'}}> (+{money(successData.surcharge)})</span>}
+                    {customPriceAmt == null && discountAmt > 0 && !successData.packageName && <span style={{fontSize:'var(--fs-xs)', color:'var(--ok)', marginLeft:4}}>−{money(discountAmt * (successData.baseHours ?? successData.durationHours))}</span>}
                   </span>
                 </div>
               )}
@@ -1422,11 +1362,11 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="dialog-btn secondary"
-                  style={{flex:1, textDecoration:'none', textAlign:'center', fontSize:13}}
+                  style={{flex:1, textDecoration:'none', textAlign:'center', fontSize:'var(--fs-sm)'}}
                 ><span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="calendar" size={20}/>Google</span></a>
                 <button
                   className="dialog-btn secondary"
-                  style={{flex:1, fontSize:13}}
+                  style={{flex:1, fontSize:'var(--fs-sm)'}}
                   onClick={() => downloadICS({ date:successData.date, time:successData.time, durationHours:successData.durationHours, serviceName:successData.service?.name || successData.service })}
                 ><span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="apple" size={20}/>Apple</span></button>
               </div>
@@ -1484,8 +1424,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                     </div>
                   )}
                   <div className="dialog-info-row" style={{borderTop:'1px solid rgba(255,255,255,0.07)', marginTop:4, paddingTop:4}}>
-                    <span className="lbl" style={{fontWeight:700}}>Разом</span>
-                    <span className="val" style={{fontWeight:800}}>{money(lessonPrice(dialogSlot.slotDurHours || baseDurationHours, dialogSlot.surcharge))}</span>
+                    <span className="lbl" style={{fontWeight:'var(--fw-bold)'}}>Разом</span>
+                    <span className="val" style={{fontWeight:'var(--fw-bold)'}}>{money(lessonPrice(dialogSlot.slotDurHours || baseDurationHours, dialogSlot.surcharge))}</span>
                   </div>
                 </>
               )}

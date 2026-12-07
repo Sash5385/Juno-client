@@ -215,17 +215,17 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
       {/* TOP BAR */}
       <header className="cab-topbar">
         <div className="cab-nav-group">
-          <button className="cab-icon-btn metal-surface cab-ic-home" onClick={() => nav('/home')} aria-label="На головну">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
-          </button>
-          <button className={`cab-icon-btn metal-surface cab-ic-profile${activeTab === 'profile' ? ' cab-ic-active' : ''}`} onClick={() => switchTab('profile')} aria-label="Профіль">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+          <button className="cab-icon-btn cab-ic-home" onClick={() => nav('/home')} aria-label="На головну">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
           </button>
         </div>
         <div className="cab-title">{TITLES[activeTab] || 'Кабінет'}</div>
         <div className="cab-actions">
-          <button className="cab-icon-btn metal-surface cab-ic-bell" onClick={handleBellClick} aria-label="Сповіщення">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <button className={`cab-icon-btn cab-ic-profile${activeTab === 'profile' ? ' cab-ic-active' : ''}`} onClick={() => switchTab('profile')} aria-label="Профіль">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+          </button>
+          <button className="cab-icon-btn cab-ic-bell" onClick={handleBellClick} aria-label="Сповіщення">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
             {bellCount > 0 && (
@@ -239,21 +239,15 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
       {Object.entries(queueOffers).map(([slotKey, offer]) => {
         const minsLeft = Math.max(0, Math.round((offer.until - Date.now()) / 60000))
         return (
-          <div key={slotKey} onClick={() => setSelectedOffer({ slotKey, offer })}
-            style={{
-              margin:'6px 12px 0', padding:'10px 14px', borderRadius:12, cursor:'pointer',
-              background:'linear-gradient(135deg,rgba(99,211,120,0.2),rgba(99,211,120,0.08))',
-              border:'1.5px solid rgba(99,211,120,0.5)',
-              display:'flex', alignItems:'center', gap:10,
-            }}>
+          <div key={slotKey} className="cab-offer" onClick={() => setSelectedOffer({ slotKey, offer })}>
             <MetalIcon name="sparkle" size={26}/>
-            <div style={{flex:1}}>
-              <div style={{fontSize:13, fontWeight:800, color:'var(--green)'}}>Слот зарезервовано для вас!</div>
-              <div style={{fontSize:11, color:'var(--dim)', marginTop:2}}>
+            <div className="fg-grow">
+              <div className="cab-offer-title">Слот зарезервовано для вас!</div>
+              <div className="fg-muted">
                 {offer.date ? formatDateLabel(parseYMD(offer.date)) : ''} о {offer.time} · ще {minsLeft} хв
               </div>
             </div>
-            <div style={{fontSize:11, fontWeight:700, color:'var(--green)'}}>Підтвердити →</div>
+            <div className="cab-offer-cta">Підтвердити →</div>
           </div>
         )
       })}
@@ -263,10 +257,9 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
         className={`cab-content${displayedTab === 'chat' ? ' cab-content--chat' : ''}`}
         onTouchStart={handleContentTouchStart}
         onTouchEnd={handleContentTouchEnd}
-        style={{ position: 'relative' }}
       >
-        <div className="fade-up" key={displayedTab} style={displayedTab === 'chat' ? { display:'flex', flexDirection:'column', flex:1, minHeight:0 } : undefined}>
-          <Suspense fallback={<div style={{display:'flex',justifyContent:'center',padding:'60px 0'}}><div className="spinner"/></div>}>
+        <div className={`fade-up cab-page${displayedTab === 'chat' ? ' cab-page--chat' : ''}`} key={displayedTab}>
+          <Suspense fallback={<div className="cab-loading"><div className="spinner"/></div>}>
           {displayedTab === 'book' && (licenseReadOnly ? <BookingPaused /> : <BookTab user={user} profile={profile} bookingsData={bookingsData} notifParams={notifParams} />)}
           {displayedTab === 'bookings' && <BookingsTab user={user} profile={profile} bookingsData={bookingsData} />}
           {displayedTab === 'progress' && <ProgressTab user={user} profile={profile} bookingsData={bookingsData} />}
@@ -283,8 +276,8 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
       <nav className="botnav">
         <div className="botnav-inner">
         <button className={`botnav-btn ${activeTab === 'bookings' ? 'active' : ''}`} onClick={() => switchTab('bookings')}>
-          <div className="botnav-ico botnav-metal metal-surface" style={{ '--ic': '#2563eb' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <div className="botnav-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <line x1="8" y1="6" x2="21" y2="6"/>
               <line x1="8" y1="12" x2="21" y2="12"/>
               <line x1="8" y1="18" x2="21" y2="18"/>
@@ -297,8 +290,8 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
           )}
         </button>
         <button className={`botnav-btn ${activeTab === 'queue' ? 'active' : ''}`} onClick={() => switchTab('queue')}>
-          <div className="botnav-ico botnav-metal metal-surface" style={{ '--ic': '#7c3aed' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="botnav-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="9"/>
               <polyline points="12 7 12 12 15 14"/>
             </svg>
@@ -310,8 +303,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
         </button>
         <div className="botnav-fab-slot">
           <button className="botnav-fab" onClick={() => switchTab('book')} aria-label="Записатись">
-            <span className="botnav-fab-glow" />
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <rect x="3" y="5" width="18" height="16" rx="2"/>
               <path d="M8 3v4M16 3v4M3 10h18"/>
             </svg>
@@ -319,8 +311,8 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
           <span className={`botnav-lbl botnav-fab-lbl${activeTab === 'book' ? ' on' : ''}`}>Запис</span>
         </div>
         <button className={`botnav-btn ${activeTab === 'chat' ? 'active' : ''}`} onClick={() => switchTab('chat')}>
-          <div className="botnav-ico botnav-metal metal-surface" style={{ '--ic': '#16a34a' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="botnav-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
           </div>
@@ -330,8 +322,8 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
           )}
         </button>
         <button className={`botnav-btn ${activeTab === 'notifications' ? 'active' : ''}`} onClick={() => { markNotifsSeen(); switchTab('notifications') }}>
-          <div className="botnav-ico botnav-metal metal-surface" style={{ '--ic': '#b7860b' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="botnav-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
           </div>
@@ -348,77 +340,27 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
         const minsLeft = Math.max(0, Math.round((offer.until - Date.now()) / 60000))
         const dateLabel = formatDateLabel(new Date(offer.date + 'T12:00:00'))
         return (
-          <div
-            onClick={e => e.target === e.currentTarget && setSelectedOffer(null)}
-            style={{
-              position:'fixed', inset:0, zIndex:300,
-              background:'rgba(0,0,0,0.7)', backdropFilter:'blur(8px)', WebkitBackdropFilter:'blur(8px)',
-              display:'flex', alignItems:'flex-end', justifyContent:'center',
-              cursor:'pointer',
-            }}
-          >
-            <div style={{
-              width:'100%',
-              background:'linear-gradient(180deg,var(--surface),var(--bg))',
-              borderRadius:'24px 24px 0 0', padding:'20px 18px calc(24px + env(safe-area-inset-bottom, 0px))', position:'relative', boxSizing:'border-box',
-              boxShadow:'0 -8px 40px rgba(0,0,0,0.5)',
-              maxHeight:'92dvh', overflowY:'auto',
-            }}>
-              <button type="button" aria-label="Закрити" onClick={() => setSelectedOffer(null)} style={{position:'absolute',top:12,right:14,width:32,height:32,borderRadius:'50%',border:'none',background:'var(--surf-lo)',color:'var(--dim)',fontSize:14,cursor:'pointer'}}>✕</button>
-              <div style={{width:36,height:4,borderRadius:2,background:'rgba(255,255,255,0.12)',margin:'0 auto 20px'}}/>
-              <div style={{
-                width:64, height:64, borderRadius:20, margin:'0 auto 16px',
-                background:'linear-gradient(165deg,#4ade80,#16a34a)',
-                display:'flex', alignItems:'center', justifyContent:'center',
-                fontSize:30, boxShadow:'0 6px 20px rgba(74,222,128,0.4)',
-              }}><MetalIcon name="sparkle" size={44}/></div>
-              <div style={{fontSize:18, fontWeight:900, color:'var(--text)', textAlign:'center', marginBottom:6}}>
-                Слот зарезервовано!
-              </div>
-              <div style={{fontSize:13, color:'var(--dim)', textAlign:'center', marginBottom:20}}>
-                Підтвердіть запис або відмовтесь від слоту
-              </div>
-              <div style={{
-                background:'var(--surface-hi)', borderRadius:14, overflow:'hidden',
-                border:'1px solid var(--border)', marginBottom:20,
-              }}>
+          <div className="cab-sheet-bd" onClick={e => e.target === e.currentTarget && setSelectedOffer(null)}>
+            <div className="cab-sheet">
+              <button type="button" className="cab-sheet-x" aria-label="Закрити" onClick={() => setSelectedOffer(null)}>✕</button>
+              <div className="cab-sheet-ico"><MetalIcon name="sparkle" size={44}/></div>
+              <div className="fg-h2 fg-center">Слот зарезервовано!</div>
+              <div className="fg-muted fg-center">Підтвердіть запис або відмовтесь від слоту</div>
+              <div className="fg-card cab-sheet-rows">
                 {[
                   ['Дата', dateLabel],
                   ['Час', offer.time],
                   ['Залишилось', `${minsLeft} хв`],
-                ].map(([lbl, val], i) => (
-                  <div key={lbl} style={{
-                    display:'flex', justifyContent:'space-between', alignItems:'center',
-                    padding:'12px 16px',
-                    borderTop: i > 0 ? '1px solid var(--border)' : 'none',
-                  }}>
-                    <span style={{fontSize:13, color:'var(--dim)'}}>{lbl}</span>
-                    <span style={{fontSize:13, fontWeight:700, color: lbl === 'Залишилось' ? 'var(--gold)' : 'var(--text)'}}>{val}</span>
+                ].map(([lbl, val]) => (
+                  <div key={lbl} className="cab-sheet-row">
+                    <span className="fg-muted">{lbl}</span>
+                    <span className={`fg-text cab-sheet-val${lbl === 'Залишилось' ? ' gold' : ''}`}>{val}</span>
                   </div>
                 ))}
               </div>
-              <div className="modal-footer">
-                <button
-                  onClick={handleDeclineOffer}
-                  disabled={offerSubmitting}
-                  style={{
-                    padding:'14px', borderRadius:14, border:'none', cursor:'pointer',
-                    background:'rgba(239,68,68,0.15)', color:'#f87171',
-                    fontSize:14, fontWeight:700,
-                    opacity: offerSubmitting ? 0.5 : 1,
-                  }}
-                >Відмовитись</button>
-                <button
-                  onClick={handleClaimOffer}
-                  disabled={offerSubmitting}
-                  style={{
-                    padding:'14px', borderRadius:14, border:'none', cursor:'pointer',
-                    background:'linear-gradient(165deg,#4ade80,#16a34a)', color:'#fff',
-                    fontSize:14, fontWeight:700,
-                    boxShadow:'0 4px 14px rgba(74,222,128,0.4)',
-                    opacity: offerSubmitting ? 0.7 : 1,
-                  }}
-                >{offerSubmitting ? '...' : '✓ Записатись'}</button>
+              <div className="fg-grid-2">
+                <button className="fg-btn fg-btn--danger" onClick={handleDeclineOffer} disabled={offerSubmitting}>Відмовитись</button>
+                <button className="fg-btn fg-btn--primary" onClick={handleClaimOffer} disabled={offerSubmitting}>{offerSubmitting ? '...' : '✓ Записатись'}</button>
               </div>
             </div>
           </div>

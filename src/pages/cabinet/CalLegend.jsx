@@ -3,10 +3,10 @@ const dot = (c) => ({ width: 9, height: 9, borderRadius: '50%', background: c, d
 export default function CalLegend() {
   const item = { display: 'inline-flex', alignItems: 'center', gap: 5 }
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 14px', marginTop: 10, fontSize: 11, color: 'var(--dim)' }}>
-      <span style={item}><span style={dot('#22c55e')} />Вільно</span>
-      <span style={item}><span style={dot('#f59e0b')} />Мало місць</span>
-      <span style={item}><span style={dot('#ef4444')} />Зайнято</span>
+    <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 14px', marginTop: 'var(--sp-3)', fontSize:'var(--fs-xs)', color: 'var(--dim)' }}>
+      <span style={item}><span style={dot('var(--fg-free)')} />Вільно</span>
+      <span style={item}><span style={dot('var(--fg-part)')} />Мало місць</span>
+      <span style={item}><span style={dot('var(--fg-full)')} />Зайнято</span>
     </div>
   )
 }

@@ -79,28 +79,22 @@ function DirectChat({ user, profile, mid, title }) {
   }
 
   return (
-    <div className="chat-inner fade-up">
+    <div className="chat-inner">
       {ToastEl}
       <div className="chat-header">
-        <div className="chat-instructor-avatar">{who?.photo ? <img src={who.photo} alt="" style={{width:34,height:34,borderRadius:'50%',objectFit:'cover',display:'block'}}/> : <MetalIcon name="user" size={34}/>}</div>
+        <div className="chat-instructor-avatar">{who?.photo ? <img src={who.photo} alt=""/> : <MetalIcon name="user" size={34}/>}</div>
         <div className="chat-instructor-info">
           <div className="chat-instructor-name">{title || who?.name || (salonOn ? "Салон" : "Майстер")}</div>
           <div className="chat-instructor-status">Відповідає протягом дня</div>
         </div>
         {messages.length > 0 && (
           clearPending ? (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <button
-                style={{ fontSize: 11, padding: '3px 8px', background: 'rgba(229,57,53,0.15)', color: '#e53935', border: '1px solid rgba(229,57,53,0.3)', borderRadius: 6, cursor: 'pointer', fontWeight: 600 }}
-                onClick={handleClear}
-              >Очистити</button>
-              <button
-                style={{ fontSize: 11, padding: '3px 8px', background: 'var(--field-bg)', color: 'var(--dim)', border: '1px solid var(--field-bd)', borderRadius: 6, cursor: 'pointer' }}
-                onClick={() => setClearPending(false)}
-              >Ні</button>
+            <div className="chat-clear-pair">
+              <button className="fg-btn fg-btn--sm fg-btn--danger" onClick={handleClear}>Очистити</button>
+              <button className="fg-btn fg-btn--sm" onClick={() => setClearPending(false)}>Ні</button>
             </div>
           ) : (
-            <button onClick={handleClear} aria-label="Очистити чат" title="Очистити чат" style={{ background:'none', border:'none', color:'var(--dim)', fontSize:20, lineHeight:1, padding:'6px 8px', cursor:'pointer' }}>⋯</button>
+            <button className="chat-more-btn" onClick={handleClear} aria-label="Очистити чат" title="Очистити чат">⋯</button>
           )
         )}
       </div>
@@ -139,18 +133,14 @@ function DirectChat({ user, profile, mid, title }) {
       </div>
 
       <div className="chat-input-area">
-        <div style={{display:'flex',gap:5,padding:'0 0 7px',overflowX:'auto',scrollbarWidth:'none'}}>
+        <div className="chat-quick">
           {['Підтверджую ✅','Скасовую ❌','Запізнюся ⏱','Дякую! 🙏','Коли наступний запис?'].map(q => (
-            <button key={q} onClick={() => setText(q)} style={{
-              flexShrink:0,fontSize:11,padding:'5px 11px',minHeight:32,borderRadius:20,
-              border:'1px solid var(--field-bd)',background:'var(--field-bg)',
-              color:'var(--dim)',cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap',
-            }}>{q}</button>
+            <button key={q} className="chat-quick-btn" onClick={() => setText(q)}>{q}</button>
           ))}
         </div>
         {editing && (
           <div className="chat-edit-bar">
-            <span style={{display:'inline-flex',alignItems:'center',gap:6}}><MetalIcon name="edit" size={16}/>Редагування повідомлення</span>
+            <span className="chat-edit-t"><MetalIcon name="edit" size={16}/>Редагування повідомлення</span>
             <button onClick={cancelEdit} aria-label="Скасувати">✕</button>
           </div>
         )}
@@ -200,12 +190,12 @@ export default function ChatTab({ user, profile, threads = {}, unreadSalon = 0 }
   return (
     <div className="chat-tab">
       {list.length > 0 && (
-        <div className="chat-tabs" style={{ overflowX: 'auto' }}>
+        <div className="chat-tabs">
           {[{ id: '', name: 'Салон' }, ...list].map(t => {
             const n = t.id ? (threads.unread?.[t.id] || 0) : unreadSalon
             return (
               <button key={t.id || 'salon'} className={`chat-tab-btn${t.id === active ? ' active' : ''}`}
-                style={{ flex: '1 0 auto', whiteSpace: 'nowrap' }} onClick={() => setSel(t.id)}>
+                onClick={() => setSel(t.id)}>
                 {t.name}{n > 0 && t.id !== active ? ` · ${n}` : ''}
               </button>
             )
