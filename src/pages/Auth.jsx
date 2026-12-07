@@ -17,6 +17,7 @@ import { MetalIcon } from '../MetalIcon'
 import { auth } from '../firebase/config'
 import { passkeysSupported, loginWithPasskey, passkeyErrorText, shouldAutoPasskey } from '../passkeys'
 import { hoursAcc } from '../utils/units.js'
+import { LEGAL_READY } from '../legal.js'
 
 const iosDevice = isIOSDevice()
 const inAppBrowser = isInAppBrowser()
@@ -747,7 +748,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
             <div className="fg-card">
               <div className="terms-box">
                 {TERMS_PARAS.map((x,i)=><p key={i} style={{marginTop:x.gap?'1.2em':0}}>{x.cut?`Скасування або перенесення запису можливі ${cutWhen}.`:x.t}</p>)}
-                <p style={{marginTop:'1.2em'}}>Погоджуючись, ви також даєте згоду на обробку персональних даних відповідно до <a href={import.meta.env.BASE_URL + 'legal/privacy.html'} target="_blank" rel="noopener noreferrer" style={{color:'inherit',textDecoration:'underline'}}>Політики конфіденційності</a>.</p>
+                {LEGAL_READY && <p style={{marginTop:'1.2em'}}>Погоджуючись, ви також даєте згоду на обробку персональних даних відповідно до <a href={import.meta.env.BASE_URL + 'legal/privacy.html'} target="_blank" rel="noopener noreferrer" style={{color:'inherit',textDecoration:'underline'}}>Політики конфіденційності</a>.</p>}
               </div>
               <button className="fg-btn fg-btn--primary" onClick={()=>{setTermsAgreed(true);setTermsOpen(false)}}>
                 Погоджуюсь ✓

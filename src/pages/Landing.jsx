@@ -9,6 +9,7 @@ import './Landing.css'
 import { cur as curSym, money } from '../currency'
 import { MetalIcon } from '../MetalIcon'
 import { durText } from '../utils/units.js'
+import { LEGAL_READY } from '../legal.js'
 
 // Та сама палітра, що й у виборі кольору послуги в адмінці (colorId) —
 // бабл ціни на лендингу тонується в колір, обраний для послуги там.
@@ -391,10 +392,10 @@ export default function Landing({ user, profile }) {
           <button className="fg-btn fg-btn--primary footer-cta" onClick={goAuth}>{salonOn ? 'Записатись зараз' : <><MetalIcon name="user" size={20}/>Записатись зараз</>}</button>
           <div className="footer-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
           <div>© 2026 Juno.</div>
-          <div style={{display:'flex',gap:14,justifyContent:'center',flexWrap:'wrap',fontSize:13}}>
+          {LEGAL_READY && <div style={{display:'flex',gap:14,justifyContent:'center',flexWrap:'wrap',fontSize:13}}>
             <a href={import.meta.env.BASE_URL + 'legal/offer.html'} target="_blank" rel="noopener noreferrer" style={{color:'inherit',opacity:0.7}}>Публічна оферта</a>
             <a href={import.meta.env.BASE_URL + 'legal/privacy.html'} target="_blank" rel="noopener noreferrer" style={{color:'inherit',opacity:0.7}}>Політика конфіденційності</a>
-          </div>
+          </div>}
           <div className="devby">
             <small>Розробка та дизайн</small>
             <span>Founder &amp; Head of Product by</span>
