@@ -10,7 +10,6 @@ function SaveRedirect({ to }) {
 import { useEffect, useState, useRef, lazy, Suspense } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { Capacitor } from '@capacitor/core'
-import { App as CapacitorApp } from '@capacitor/app'
 import { auth } from './firebase/config'
 import {
   getUserProfile, subscribeUserAdminFields, updateUserProfile, createBooking, claimSlot,
@@ -29,7 +28,7 @@ import { DEMO, DEMO_IID, DEMO_SLUG } from './demo/demoMode'
 
 // Сторінки вантажимо ліниво: на старті — лише потрібна, решта окремими файлами (швидший перший показ)
 const Auth = lazy(() => import('./pages/Auth'))
-import PasskeyOffer from './PasskeyOffer'
+const PasskeyOffer = lazy(() => import('./PasskeyOffer')) // лише після входу — не тягнемо WebAuthn у стартовий файл
 // Кабінет — найчастіша сторінка (повернення вже залогінених клієнтів): починаємо качати його одразу,
 // паралельно з перевіркою входу, а не після неї — без «водоспаду» запитів.
 const loadCabinet = () => import('./pages/Cabinet')
@@ -380,16 +379,16 @@ export default function App() {
   // згортає застосунок (а не закриває його повністю)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
-    let handle
-    CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+    let handle, off = false
+    import('@capacitor/app').then(({ App: CapacitorApp }) => CapacitorApp.addListener('backButton', ({ canGoBack }) => {
       if (consumeBackHandler()) return
       if (canGoBack) {
         navigate(-1)
       } else {
         CapacitorApp.minimizeApp().catch(() => CapacitorApp.exitApp())
       }
-    }).then(h => { handle = h })
-    return () => { handle?.remove() }
+    })).then(h => { if (off) h.remove(); else handle = h }).catch(() => {})
+    return () => { off = true; handle?.remove() }
   }, [navigate])
 
   const reloadProfile = async () => {
@@ -472,7 +471,7 @@ export default function App() {
   return (
     <LicenseContext.Provider value={{ readOnly: licenseReadOnly }}>
     <>
-    {user && profile && <PasskeyOffer/>}
+    {user && profile && <Suspense fallback={null}><PasskeyOffer/></Suspense>}
     {/* Банер встановлення — лише в кабінеті (вже є майстер і вхід): ярлик відкриватиметься одразу в його салоні */}
     {user && profile && <InstallBanner/>}
     <Suspense fallback={<PageFallback/>}>
