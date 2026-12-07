@@ -2,6 +2,7 @@
 // посилання запису (/i/{slug майстра}). Дані публічні: salons/{slug}, а профіль і послуги майстра читаються з його
 // admin_settings/profile та admin_data/services (читання відкрите — так само, як для лендингу майстра).
 import { useState, useEffect } from 'react'
+import PhotoViewer from './cabinet/PhotoViewer'
 import { DEMO } from '../demo/demoMode'
 import { ref, get } from 'firebase/database'
 import { db } from '../firebase/config'
@@ -28,6 +29,7 @@ async function loadMaster(iid) {
     name: profile?.name || 'Майстер',
     slug: profile?.slug || null,
     photo: profile?.photo || null,
+    works: (profile?.galleryPhotos || []).map(p => p && p.url).filter(Boolean), // фотоколаж майстра = його роботи
     city: profile?.city || '',
     sym: (CURRENCIES.find(c => c[0] === currency) || CURRENCIES[0])[1],
     services: list.filter(s => s && s.active && !s.archived).slice(0, 6),
@@ -36,6 +38,7 @@ async function loadMaster(iid) {
 
 export default function SalonPage({ slug }) {
   const [state, setState] = useState({ loading: true, salon: null, masters: [] })
+  const [viewer, setViewer] = useState(null) // { photos, index, title }
 
   useEffect(() => {
     let alive = true
@@ -85,6 +88,16 @@ export default function SalonPage({ slug }) {
                   {m.city && <div style={{ fontSize: 12, color: 'var(--dim)' }}>{m.city}</div>}
                 </div>
               </div>
+              {m.works.length > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 6, marginTop: 12 }}>
+                  {m.works.slice(0, 4).map((u, i) => (
+                    <button key={u} aria-label={`Робота ${i + 1} — ${m.name}`} onClick={() => setViewer({ photos: m.works, index: i, title: m.name })} style={{ position: 'relative', aspectRatio: '1', padding: 0, border: 'none', borderRadius: 10, overflow: 'hidden', cursor: 'zoom-in', background: 'var(--surface)' }}>
+                      <img src={u} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      {i === 3 && m.works.length > 4 && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', color: '#fff', fontSize: 15, fontWeight: 800 }}>+{m.works.length - 4}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
               {m.services.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
                   {m.services.map(s => (
@@ -105,6 +118,7 @@ export default function SalonPage({ slug }) {
           ))}
         </div>
         <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--faint)', marginTop: 24 }}>Juno · {APP_VERSION}</div>
+        {viewer && <PhotoViewer {...viewer} onClose={() => setViewer(null)} />}
       </div>
     </div>
   )

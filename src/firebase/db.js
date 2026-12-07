@@ -98,6 +98,14 @@ export function subscribeMasterSettings(mid, callback) {
   return () => off(r, 'value', handler)
 }
 
+// Портфоліо майстра салону: master_settings/{mid}/works/{id} = { url, ts } → URL, нові першими
+export async function getMasterWorks(mid) {
+  try {
+    const v = (await get(iRef(`master_settings/${mid}/works`))).val() || {}
+    return Object.values(v).filter(w => w && w.url).sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(w => w.url)
+  } catch { return [] }
+}
+
 export function subscribeMasters(callback) {
   const r = iRef('masters')
   const handler = onValue(r, snap => {

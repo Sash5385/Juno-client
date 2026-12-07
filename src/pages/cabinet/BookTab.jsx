@@ -3,7 +3,7 @@ import Hint from './Hint'
 import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
-import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueForSlot, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, setClientMaster, getCurrentIid } from '../../firebase/db'
+import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueForSlot, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid } from '../../firebase/db'
 import { getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
 import { googleCalendarLink, downloadICS } from '../../utils/calendar'
@@ -15,6 +15,7 @@ import { useToast } from '../../hooks/useToast'
 import './BookTab.css'
 import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
+import PhotoViewer from './PhotoViewer'
 
 const FALLBACK_SERVICES = [
   { id:'sv1', name:'Стандарт', type:'school',  duration:60, price:0, colorId:'blue'   },
@@ -155,6 +156,17 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salonMode, masters])
   const needMaster = salonMode && !pickedMaster
+  // Портфоліо майстрів: читаємо раз, коли клієнт обирає майстра (не на кожен рендер і не до вибору)
+  const [works, setWorks] = useState({})
+  const [viewer, setViewer] = useState(null) // { photos, index, title }
+  const mastersKey = masters.map(m => m.id).join(',')
+  useEffect(() => {
+    if (!needMaster || !mastersKey) return
+    let alive = true
+    Promise.all(masters.map(m => getMasterWorks(m.id).then(w => [m.id, w])))
+      .then(r => { if (alive) setWorks(Object.fromEntries(r)) })
+    return () => { alive = false }
+  }, [needMaster, mastersKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     getAdminSettings().then(s => setAdminSettings(s)).catch(() => {})
@@ -893,6 +905,33 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
       {salonMode && (
         <div style={{ marginBottom: 14 }}>
           <div className="section-title" style={{color:'var(--text)', fontSize:13, textAlign:'center'}}>{needMaster ? 'Оберіть майстра' : 'Майстер'}</div>
+          {needMaster ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 520, margin: '0 auto' }}>
+            {masters.map(m => {
+              const ph = works[m.id] || []
+              return (
+                <div key={m.id} style={{ borderRadius: 16, border: '1px solid var(--border, rgba(255,255,255,0.14))', background: 'rgba(255,255,255,0.05)', padding: 12 }}>
+                  <button onClick={() => pickMaster(m.id)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', color: 'var(--text)', textAlign: 'left' }}>
+                    <span style={{ width: 40, height: 40, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, background: `color-mix(in srgb, ${m.color} 30%, transparent)`, border: `1.5px solid ${m.color}` }}>{getInitials(m.name)}</span>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
+                    {ph.length > 0 && <span style={{ fontSize: 12, color: 'var(--dim)', fontWeight: 600, whiteSpace: 'nowrap' }}>{ph.length} {pluralize(ph.length, ['робота', 'роботи', 'робіт'])}</span>}
+                    <span style={{ fontSize: 13, fontWeight: 800, padding: '7px 14px', borderRadius: 99, background: m.color, color: '#0b0f17', whiteSpace: 'nowrap' }}>Обрати</span>
+                  </button>
+                  {ph.length > 0 && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 6, marginTop: 10 }}>
+                      {ph.slice(0, 4).map((u, i) => (
+                        <button key={u} aria-label={`Робота ${i + 1} — ${m.name}`} onClick={() => setViewer({ photos: ph, index: i, title: m.name })} style={{ position: 'relative', aspectRatio: '1', padding: 0, border: 'none', borderRadius: 10, overflow: 'hidden', cursor: 'zoom-in', background: 'rgba(255,255,255,0.06)' }}>
+                          <img src={u} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          {i === 3 && ph.length > 4 && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', color: '#fff', fontSize: 15, fontWeight: 800 }}>+{ph.length - 4}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          ) : (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             {masters.map(m => {
               const on = m.id === pickedMaster
@@ -908,6 +947,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
               )
             })}
           </div>
+          )}
+          {viewer && <PhotoViewer {...viewer} onClose={() => setViewer(null)} />}
         </div>
       )}
       <div className="book-cols" style={needMaster ? { display: 'none' } : undefined}>
