@@ -21,6 +21,7 @@ import { formatDateLabel, parseYMD } from '../utils/date'
 import { useMosaicSwitch, MosaicOverlay } from '../mosaic'
 import './Cabinet.css'
 import { MetalIcon } from '../MetalIcon'
+import { minutesText } from '../utils/units.js'
 
 const TAB_COMPONENT_KEYS = ['book', 'bookings', 'progress', 'queue', 'chat', 'notifications', 'profile']
 
@@ -244,7 +245,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
             <div className="fg-grow">
               <div className="cab-offer-title">Слот зарезервовано для вас!</div>
               <div className="fg-muted">
-                {offer.date ? formatDateLabel(parseYMD(offer.date)) : ''} о {offer.time} · ще {minsLeft} хв
+                {offer.date ? formatDateLabel(parseYMD(offer.date)) : ''} о {offer.time} · ще {minutesText(minsLeft)}
               </div>
             </div>
             <div className="cab-offer-cta">Підтвердити →</div>
@@ -350,7 +351,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
                 {[
                   ['Дата', dateLabel],
                   ['Час', offer.time],
-                  ['Залишилось', `${minsLeft} хв`],
+                  ['Залишилось', minutesText(minsLeft)],
                 ].map(([lbl, val]) => (
                   <div key={lbl} className="cab-sheet-row">
                     <span className="fg-muted">{lbl}</span>

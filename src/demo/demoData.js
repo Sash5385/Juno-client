@@ -52,18 +52,18 @@ const STUDENTS = [
 }));
 
 const SERVICES = [
-  { id: "sv1", name: "Стандарт 1 год", type: "school",  duration: 60,  price: 600,  colorId: "green",  active: true, description: "Стандартний запис",
-    addons: [{ id: "ad1", name: "Додаткові матеріали", price: 150, minutes: 0 }, { id: "ad2", name: "Подовження +30 хв", price: 300, minutes: 30 }] },
-  { id: "sv2", name: "Стандарт 2 год", type: "school",  duration: 120, price: 1100, colorId: "green",  active: true, description: "Подвійний запис" },
-  { id: "sv3", name: "Індивідуальний 1 год", type: "private", duration: 60,  price: 800,  colorId: "yellow", active: true, description: "Індивідуальний запис",
-    addons: [{ id: "ad3", name: "Подовження +15 хв", price: 150, minutes: 15 }], bufferMin: 15 },
-  { id: "sv5", name: "Індивідуальний 1,5 год", type: "private", duration: 90, price: 1200, colorId: "purple", active: true, description: "Розширений запис" },
-  { id: "sv4", name: "Індивідуальний 2 год", type: "private", duration: 120, price: 1500, colorId: "yellow", active: true, description: "Розширений запис із підготовкою" },
-  { id: "sv6", name: "Груповий запис 1 год", type: "school", duration: 60, price: 300, colorId: "teal", active: true, description: "Група до 6 клієнтів", capacity: 6 },
+  { id: "sv1", name: "Стандарт 1 година", type: "school",  duration: 60,  price: 600,  colorId: "green",  active: true, description: "Стандартний запис",
+    addons: [{ id: "ad1", name: "Додаткові матеріали", price: 150, minutes: 0 }, { id: "ad2", name: "Подовження +30 хвилин", price: 300, minutes: 30 }] },
+  { id: "sv2", name: "Стандарт 2 години", type: "school",  duration: 120, price: 1100, colorId: "green",  active: true, description: "Подвійний запис" },
+  { id: "sv3", name: "Індивідуальний 1 година", type: "private", duration: 60,  price: 800,  colorId: "yellow", active: true, description: "Індивідуальний запис",
+    addons: [{ id: "ad3", name: "Подовження +15 хвилин", price: 150, minutes: 15 }], bufferMin: 15 },
+  { id: "sv5", name: "Індивідуальний 1,5 години", type: "private", duration: 90, price: 1200, colorId: "purple", active: true, description: "Розширений запис" },
+  { id: "sv4", name: "Індивідуальний 2 години", type: "private", duration: 120, price: 1500, colorId: "yellow", active: true, description: "Розширений запис із підготовкою" },
+  { id: "sv6", name: "Груповий запис 1 година", type: "school", duration: 60, price: 300, colorId: "teal", active: true, description: "Група до 6 клієнтів", capacity: 6 },
 ];
 
 const NOTES = ["Уточнити побажання", "Повторний візит", "Підготувати матеріали", "Додаткові деталі в чаті", "Другий етап роботи", "Коригування за результатом"];
-const STUDENT_NOTES = ["Чи можна на 10 хв пізніше?", "Буду з другом", "Хочу обговорити деталі на місці"];
+const STUDENT_NOTES = ["Чи можна на 10 хвилин пізніше?", "Буду з другом", "Хочу обговорити деталі на місці"];
 
 // Шаблон дня: Пн–Пт 9–19 з обідом 13–14, Сб 10–16 без обіду, Нд вихідний
 function dayTemplate(date) {
@@ -409,7 +409,7 @@ export function buildDemoTree() {
     },
     instructors: {
       demo2: extraMaster("Олена Ковальчук", "olena", "Київ", [
-        { id: "x1", name: "Консультація 1 год", price: 700, duration: 60, colorId: "teal", active: true },
+        { id: "x1", name: "Консультація 1 година", price: 700, duration: 60, colorId: "teal", active: true },
         { id: "x2", name: "Розширена сесія", price: 1200, duration: 90, colorId: "purple", active: true },
       ]),
       demo3: extraMaster("Максим Бондар", "maksym", "Київ", [

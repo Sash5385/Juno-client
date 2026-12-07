@@ -8,6 +8,7 @@ import { parseYMD, getDayName, getMonthShort, formatDateYMD } from '../utils/dat
 import './Landing.css'
 import { cur as curSym, money } from '../currency'
 import { MetalIcon } from '../MetalIcon'
+import { durText } from '../utils/units.js'
 
 // Та сама палітра, що й у виборі кольору послуги в адмінці (colorId) —
 // бабл ціни на лендингу тонується в колір, обраний для послуги там.
@@ -220,7 +221,7 @@ export default function Landing({ user, profile }) {
               <div key={sv.id || sv.name} className="fg-card pricing-bubble" style={{ '--c': colorOfService(sv.colorId) }}>
                 <div className="fg-h2 pricing-bubble-lbl">{sv.name}</div>
                 <div className="pricing-bubble-num">{sv.price}<span>₴</span></div>
-                {Number(sv.duration) > 0 && <div className="fg-muted pricing-bubble-sub">{`${sv.duration} хв`}</div>}
+                {Number(sv.duration) > 0 && <div className="fg-muted pricing-bubble-sub">{durText(Number(sv.duration))}</div>}
               </div>
             ))}
           </div>
@@ -235,16 +236,16 @@ export default function Landing({ user, profile }) {
               <div className="fg-card pricing-bubble" style={{ '--c': colorOfService(schoolService.colorId) }}>
                 <div className="pricing-bubble-icon"><MetalIcon name="calendar" size={28}/></div>
                 <div className="fg-h2 pricing-bubble-lbl">Стандарт</div>
-                <div className="pricing-bubble-num">{schoolService.price}<span>{`${curSym()}/год`}</span></div>
-                {schoolService2h && <div className="fg-muted pricing-bubble-sub">2 год — <b>{money(schoolService2h.price)}</b></div>}
+                <div className="pricing-bubble-num">{schoolService.price}<span>{` ${curSym()} за годину`}</span></div>
+                {schoolService2h && <div className="fg-muted pricing-bubble-sub">2 години — <b>{money(schoolService2h.price)}</b></div>}
               </div>
             )}
             {privateService && (
               <div className="fg-card pricing-bubble" style={{ '--c': colorOfService(privateService.colorId) }}>
                 <div className="pricing-bubble-icon"><MetalIcon name="user" size={28}/></div>
                 <div className="fg-h2 pricing-bubble-lbl">Індивідуальні</div>
-                <div className="pricing-bubble-num">{privateService.price}<span>{`${curSym()}/год`}</span></div>
-                {privateService2h && <div className="fg-muted pricing-bubble-sub">2 год — <b>{money(privateService2h.price)}</b></div>}
+                <div className="pricing-bubble-num">{privateService.price}<span>{` ${curSym()} за годину`}</span></div>
+                {privateService2h && <div className="fg-muted pricing-bubble-sub">2 години — <b>{money(privateService2h.price)}</b></div>}
               </div>
             )}
           </div>

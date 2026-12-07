@@ -159,7 +159,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
       {(profile?.discount || 0) > 0 && (
         <div className="fg-card cab-note cab-note--gold">
           <MetalIcon name="tag" size={22}/>
-          <div className="fg-text cab-note-title" style={{color:'var(--gold)'}}>Ваша знижка: {`${money(profile.discount)}/год`}</div>
+          <div className="fg-text cab-note-title" style={{color:'var(--gold)'}}>Ваша знижка: {`${money(profile.discount)} за годину`}</div>
         </div>
       )}
       <div className="profile-section">

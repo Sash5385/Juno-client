@@ -1,3 +1,4 @@
+import { durText } from './units.js'
 export function formatPhone(raw) {
   // +380989225442 → +380 98 922 5442
   if (!raw) return ''
@@ -35,8 +36,8 @@ export function pluralize(n, forms) {
 }
 
 export function formatDurHours(hours) {
-  // 1 → '1 год', 1.25 → '1 год 15 хв', 0.5 → '30 хв' (тривалість запису з допуслугами не завжди ціла)
+  // 1 → «1 година», 1.25 → «1 година 15 хвилин», 0.5 → «30 хвилин» (тривалість запису з допуслугами не завжди ціла)
   const min = Math.round((Number(hours) || 1) * 60)
   const h = Math.floor(min / 60), m = min % 60
-  return h === 0 ? `${m} хв` : m === 0 ? `${h} год` : `${h} год ${m} хв`
+  return durText(min)
 }

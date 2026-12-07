@@ -1,3 +1,4 @@
+import { WEEKDAYS_FULL } from './units.js'
 const MONTHS_UA = [
   'Січень','Лютий','Березень','Квітень','Травень','Червень',
   'Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'
@@ -41,9 +42,9 @@ export function formatDateLabel(date) {
   const d = new Date(date)
   const loc = LOCALES[uiLang()]
   if (loc) {
-    try { return d.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'long' }) } catch { /* нижче — український формат */ }
+    try { return d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }) } catch { /* нижче — український формат */ }
   }
-  return `${DAYS_UA[d.getDay()]}, ${d.getDate()} ${MONTHS_UA[d.getMonth()]}`
+  return `${WEEKDAYS_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS_UA[d.getMonth()]}`
 }
 
 export function getMonthGrid(year, month) {

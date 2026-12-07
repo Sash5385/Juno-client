@@ -16,6 +16,7 @@ import './BookTab.css'
 import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
 import PhotoViewer from './PhotoViewer'
+import { durText, durClock, minutesText } from '../../utils/units.js'
 
 const FALLBACK_SERVICES = [
   { id:'sv1', name:'Стандарт', type:'school',  duration:60, price:0, colorId:'blue'   },
@@ -45,10 +46,7 @@ function timeToMin(t) {
   const [h, m] = (t || '0:0').split(':').map(Number)
   return h * 60 + m
 }
-function formatDurShort(min) {
-  const h = Math.floor(min / 60), m = min % 60
-  return h === 0 ? `${m} хв` : m === 0 ? `${h} год` : `${h} год ${m} хв`
-}
+const formatDurShort = durText // «1 година 30 хвилин»; у вузьких плитках — durClock «1:30»
 
 // Діалоги виносимо в body: предок .fade-up лишає transform, і position:fixed рахувався б від нього, а не від екрана
 const Portal = ({ children }) => createPortal(children, document.body)
@@ -808,7 +806,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
     if (!nextLesson) return null
     const ms = nextLesson._ts - Date.now()
     const hours = ms / 3600000
-    if (hours < 1) return `через ${Math.ceil(ms / 60000)} хв`
+    if (hours < 1) return `через ${minutesText(Math.ceil(ms / 60000))}`
     // «сьогодні/завтра» — за календарним днем, а не за кількістю годин до запису
     const dayStart = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime() }
     const dayDiff = Math.round((dayStart(nextLesson._ts) - dayStart(Date.now())) / 86400000)
@@ -956,7 +954,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                     )}
                     <div className="svc-dot"></div>
                     <div className="svc-title">{stripDurationSuffix(svc.name)}</div>
-                    <div className="svc-dur">{formatDurShort(svc.duration || 60)}</div>
+                    <div className="svc-dur">{durClock(svc.duration || 60)}</div>
                     <div className="svc-price">{price > 0 ? `${money(price, ' ')}` : ''}</div>
                     {normAddons(svc.addons).length > 0 && (
                       <div className="svc-dur">+ допуслуги</div>
@@ -975,7 +973,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                   return (
                     <button key={a.id} type="button" className={`dur-pill${on ? ' active' : ''}`} onClick={() => toggleAddon(a.id)}>
                       <div className="dur-pill-t">{on ? '✓ ' : '+ '}{a.name}</div>
-                      <div className="dur-pill-s">{a.price > 0 ? `${money(a.price, ' ')}` : 'безкоштовно'}{a.minutes > 0 ? ` · +${a.minutes} хв` : ''}</div>
+                      <div className="dur-pill-s">{a.price > 0 ? `${money(a.price, ' ')}` : 'безкоштовно'}{a.minutes > 0 ? ` · +${minutesText(a.minutes)}` : ''}</div>
                     </button>
                   )
                 })}
@@ -1040,7 +1038,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
       {selectedDate && (
         <>
           <div ref={timeSectionRef} className="fg-label cab-sec-title">
-            {`${showSvcStep ? 3 : 2}. Час (${selectedDate.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' })})`}
+            {`${showSvcStep ? 3 : 2}. Час (${selectedDate.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })})`}
           </div>
           {loading ? (
             <div style={{textAlign:'center', padding:'24px'}}><div className="spinner" style={{margin:'0 auto'}}></div></div>
@@ -1101,7 +1099,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                         ) : (
                           // Тривалість і ціна прямо на плитці — як в ID4
                           <div style={{display:'flex', flexDirection:'column', alignItems:'center', gap:1}}>
-                            <div className="slot-dur" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{formatDurShort(Math.round((slot.needHours || slot.slotDurHours || baseDurationHours) * 60))}</div>
+                            <div className="slot-dur" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{durClock(Math.round((slot.needHours || slot.slotDurHours || baseDurationHours) * 60))}</div>
                             {slot.totalPrice > 0 && (
                               <div className="slot-price" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{money(slot.totalPrice)}</div>
                             )}
@@ -1212,7 +1210,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
             )}
             {chosenAddons.length > 0 && (
               <div className="cab-box">
-                <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="plus" size={16}/>{addonsLabel(chosenAddons)}: <strong style={{color:'var(--text)'}}>+{money(addonTot.price)}</strong>{addonTot.minutes > 0 ? ` · +${addonTot.minutes} хв` : ''}</span>
+                <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="plus" size={16}/>{addonsLabel(chosenAddons)}: <strong style={{color:'var(--text)'}}>+{money(addonTot.price)}</strong>{addonTot.minutes > 0 ? ` · +${minutesText(addonTot.minutes)}` : ''}</span>
                 <div>Разом: <strong style={{color:'var(--text)'}}>{money(totalPrice)}</strong> · {formatDurShort(Math.round(durationHours * 60))}</div>
               </div>
             )}
@@ -1309,7 +1307,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
               <div className="dialog-info-row">
                 <span className="lbl">Дата</span>
                 <span className="val">
-                  {new Date(successData.date + 'T12:00:00').toLocaleDateString('uk-UA', { weekday:'short', day:'numeric', month:'long' })}
+                  {new Date(successData.date + 'T12:00:00').toLocaleDateString('uk-UA', { weekday:'long', day:'numeric', month:'long' })}
                 </span>
               </div>
               <div className="dialog-info-row">
@@ -1401,7 +1399,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
             <div className="dialog-info-card win-cols">
               <div className="dialog-info-row">
                 <span className="lbl">Дата</span>
-                <span className="val">{selectedDate?.toLocaleDateString('uk-UA', { weekday:'short', day:'numeric', month:'long' })}</span>
+                <span className="val">{selectedDate?.toLocaleDateString('uk-UA', { weekday:'long', day:'numeric', month:'long' })}</span>
               </div>
               <div className="dialog-info-row">
                 <span className="lbl">Час</span>

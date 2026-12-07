@@ -14,13 +14,14 @@ import './BookingsTab.css'
 import './BookTab.css'
 import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
+import { hoursText, minutesText, daysText } from '../../utils/units.js'
 
 // Мінімальний час до запису, коли клієнт ще може самостійно скасувати (год)
 const CANCEL_WINDOW_HOURS = 24
 // «пн, 30 листопада» — родовий відмінок; для іншої мови інтерфейсу toLocaleDateString підмінено в i18n
 // назва послуги вже закінчується тривалістю («Стандарт 1 год») — не дублюємо її
 const nameHasDur = (name, hours) => { const d = formatDurHours(hours || 1); return typeof name === 'string' && name.trim().endsWith(d) }
-const fmtLongDate = (d) => { const x = typeof d === 'string' ? parseYMD(d) : new Date(d); return isNaN(x) ? String(d || '') : x.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' }) }
+const fmtLongDate = (d) => { const x = typeof d === 'string' ? parseYMD(d) : new Date(d); return isNaN(x) ? String(d || '') : x.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }) }
 
 function hoursUntilLesson(booking) {
   if (!booking?.date || !booking?.time) return Infinity
@@ -49,9 +50,9 @@ function lessonCountdown(b) {
   const days = Math.floor(diff / 86400000)
   const hrs = Math.floor((diff % 86400000) / 3600000)
   const mins = Math.floor((diff % 3600000) / 60000)
-  if (days > 0) return `${days} д ${hrs} год`
-  if (hrs > 0) return `${hrs} год ${mins} хв`
-  return `${mins} хв`
+  if (days > 0) return `${daysText(days)} ${hoursText(hrs)}`
+  if (hrs > 0) return `${hoursText(hrs)} ${minutesText(mins)}`
+  return minutesText(mins)
 }
 
 // ─── RESCHEDULE MODAL ────────────────────────────────────────────
@@ -359,7 +360,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
 
   const handleCancel = async (booking) => {
     if (!cancelAllowed || hoursUntilLesson(booking) < cancelCutoff) {
-      showToast(`Скасувати запис можна не пізніше ніж за ${cancelCutoff} год до початку. Зверніться до майстра.`, 'error')
+      showToast(`Скасувати запис можна не пізніше ніж за ${hoursText(cancelCutoff)} до початку. Зверніться до майстра.`, 'error')
       return
     }
     if (cancelConfirmId !== booking.id) {
@@ -492,12 +493,12 @@ export default function BookingsTab({ user, profile, bookingsData }) {
           )}
           {!isPast && b.status !== 'cancelled' && cancelConfirmId === b.id && (
             <div className="booking-meta" style={{ color: 'var(--fg-full-t)', fontWeight:'var(--fw-bold)' }}>
-              {`Скасувати цей запис? Скасування доступне не пізніше ніж за ${cancelCutoff} год`}
+              {`Скасувати цей запис? Скасування доступне не пізніше ніж за ${hoursText(cancelCutoff)}`}
             </div>
           )}
           {!isPast && b.status !== 'cancelled' && cancelLocked && cancelAllowed && (
             <div className="booking-meta">
-              <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="hourglass" size={16}/>{`Скасування — не пізніше ніж за ${cancelCutoff} год`}</span>
+              <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="hourglass" size={16}/>{`Скасування — не пізніше ніж за ${hoursText(cancelCutoff)}`}</span>
             </div>
           )}
           {!isPast && b.status !== 'cancelled' && (
@@ -545,7 +546,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
         </div>
         {!isPast && b.status !== 'cancelled' && (
           <div className="booking-actions">
-            {!licenseReadOnly && !b.groupKey && <button className="action-btn action-btn--metal" title="Перенести" aria-label="Перенести" onClick={() => { if (cancelLocked) { showToast(`Перенести запис можна не пізніше ніж за ${cancelCutoff} год до початку. Зверніться до майстра.`, 'error'); return } setRescheduleBooking(b) }}><MetalIcon name="swap" size={20}/><span className="act-cap">Перенести</span></button>}
+            {!licenseReadOnly && !b.groupKey && <button className="action-btn action-btn--metal" title="Перенести" aria-label="Перенести" onClick={() => { if (cancelLocked) { showToast(`Перенести запис можна не пізніше ніж за ${hoursText(cancelCutoff)} до початку. Зверніться до майстра.`, 'error'); return } setRescheduleBooking(b) }}><MetalIcon name="swap" size={20}/><span className="act-cap">Перенести</span></button>}
             {cancelConfirmId === b.id ? (
               <>
                 <button className="action-btn action-btn--danger" onClick={() => handleCancel(b)}>Так</button>
@@ -555,7 +556,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
               <button
                 className="action-btn action-btn--metal"
                 aria-label="Скасувати"
-                title={cancelLocked ? `Скасування доступне не пізніше ніж за ${cancelCutoff} год` : 'Скасувати'}
+                title={cancelLocked ? `Скасування доступне не пізніше ніж за ${hoursText(cancelCutoff)}` : 'Скасувати'}
                 onClick={() => handleCancel(b)}
                 disabled={cancelLocked}
                 
@@ -596,7 +597,7 @@ export default function BookingsTab({ user, profile, bookingsData }) {
             if (!next) return null
             const hrs = hoursUntilLesson(next)
             const d = parseYMD(next.date)
-            const countdown = !isFinite(hrs) ? '' : hrs <= 0 ? 'Триває зараз' : hrs < 1 ? 'Менше за годину' : hrs < 24 ? `Через ${Math.round(hrs)} год` : `Через ${Math.round(hrs / 24)} дн`
+            const countdown = !isFinite(hrs) ? '' : hrs <= 0 ? 'Триває зараз' : hrs < 1 ? 'Менше за годину' : hrs < 24 ? `Через ${hoursText(Math.round(hrs))}` : `Через ${daysText(Math.round(hrs / 24))}`
             return (
               <div className="fg-card fg-card--accent">
                 <div className="fg-row" style={{justifyContent:'space-between'}}>
