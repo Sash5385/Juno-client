@@ -36,18 +36,18 @@ export function initRecaptcha(containerId = 'recaptcha-container', force = false
 export function getSmsErrorMessage(code) {
   switch (code) {
     case 'auth/invalid-phone-number': return 'Невірний формат номера телефону'
-    case 'auth/too-many-requests': return 'Забагато спроб. Спробуй пізніше або використай Email'
-    case 'auth/quota-exceeded': return 'SMS-ліміт вичерпано. Увійди через Email'
+    case 'auth/too-many-requests': return 'Забагато спроб. Спробуйте пізніше або скористайтеся Email'
+    case 'auth/quota-exceeded': return 'SMS-ліміт вичерпано. Увійдіть через Email'
     case 'auth/captcha-check-failed':
     case 'auth/invalid-app-credential': return 'Перевірка не пройдена. Оновіть сторінку'
-    case 'auth/missing-phone-number': return 'Введи номер телефону'
+    case 'auth/missing-phone-number': return 'Введіть номер телефону'
     case 'auth/user-disabled': return 'Акаунт заблоковано'
-    case 'auth/web-storage-unsupported': return 'Браузер блокує сховище. Відкрий у Safari або Chrome'
+    case 'auth/web-storage-unsupported': return 'Браузер блокує сховище. Відкрийте у Safari або Chrome'
     case 'auth/unauthorized-domain': return 'Домен не авторизований. Зверніться до адміністратора'
-    case 'auth/network-request-failed': return 'Помилка мережі. Перевір зʼєднання і спробуй ще раз'
-    case 'auth/internal-error': return 'Внутрішня помилка Firebase. Спробуй Email'
+    case 'auth/network-request-failed': return 'Помилка мережі. Перевірте зʼєднання і спробуйте ще раз'
+    case 'auth/internal-error': return 'Внутрішня помилка Firebase. Спробуйте Email'
     case 'auth/operation-not-allowed': return 'SMS-вхід вимкнено. Використай Email'
-    default: return `Не вдалось надіслати SMS. Спробуй Email (${code ?? 'unknown'})`
+    default: return `Не вдалось надіслати SMS. Спробуйте Email (${code ?? 'unknown'})`
   }
 }
 

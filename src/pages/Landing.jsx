@@ -272,7 +272,7 @@ export default function Landing({ user, profile }) {
 
           {upcomingSlots.length > 1 && (
             <>
-              <div className="fg-label slot-chips-lbl">Або обери інший час</div>
+              <div className="fg-label slot-chips-lbl">Або оберіть інший час</div>
               <div className="slot-chips">
                 {upcomingSlots.map((s, i) => (
                   <button
@@ -391,6 +391,10 @@ export default function Landing({ user, profile }) {
           <button className="fg-btn fg-btn--primary footer-cta" onClick={goAuth}>{salonOn ? 'Записатись зараз' : <><MetalIcon name="user" size={20}/>Записатись зараз</>}</button>
           <div className="footer-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
           <div>© 2026 Juno.</div>
+          <div style={{display:'flex',gap:14,justifyContent:'center',flexWrap:'wrap',fontSize:13}}>
+            <a href={import.meta.env.BASE_URL + 'legal/offer.html'} target="_blank" rel="noopener noreferrer" style={{color:'inherit',opacity:0.7}}>Публічна оферта</a>
+            <a href={import.meta.env.BASE_URL + 'legal/privacy.html'} target="_blank" rel="noopener noreferrer" style={{color:'inherit',opacity:0.7}}>Політика конфіденційності</a>
+          </div>
           <div className="devby">
             <small>Розробка та дизайн</small>
             <span>Founder &amp; Head of Product by</span>

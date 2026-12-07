@@ -74,7 +74,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
 
   const handleSave = async () => {
     if (!form.name.trim()) {
-      showToast("Введи імʼя");
+      showToast("Введіть імʼя");
       return;
     }
     setSaving(true);

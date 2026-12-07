@@ -149,6 +149,7 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         navigateFallback: BASE + 'index.html',
+        navigateFallbackDenylist: [/\/legal\//], // статичні сторінки оферти й політики — не підміняти застосунком
         // Без цього новий SW чекає, поки ВСІ вкладки/сесії PWA закриються, перш
         // ніж активуватись — а PWA на телефоні може роками не закриватись
         // повністю (лише згортатись). skipWaiting+clientsClaim: новий SW бере

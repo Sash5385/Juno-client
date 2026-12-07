@@ -175,7 +175,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
     setPhoneError('')
     const normalized = normalizePhone(getCountry(phoneIso).code + phoneInput)
     if (!normalized) {
-      setPhoneError('Введи коректний номер')
+      setPhoneError('Введіть коректний номер')
       return
     }
     setSending(true)
@@ -199,7 +199,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
   const handleVerifyCode = async () => {
     setCodeError('')
     if (code.length !== 6) {
-      setCodeError('Введи 6-значний код')
+      setCodeError('Введіть 6-значний код')
       return
     }
     setVerifying(true)
@@ -245,8 +245,8 @@ export default function Auth({ user, profile, onProfileSaved }) {
   const handleSubmitSurvey = async () => {
     if (!name.trim() || !surname.trim()) { setSurveyNameError('Введіть ваше ПІБ'); return }
     setSurveyNameError('')
-    if (!user?.phoneNumber && surveyPhone.trim().length < getCountry(surveyIso).min) { showToast('Введи коректний номер телефону'); return }
-    if (!termsAgreed) { showToast('Прийми умови користування'); return }
+    if (!user?.phoneNumber && surveyPhone.trim().length < getCountry(surveyIso).min) { showToast('Введіть коректний номер телефону'); return }
+    if (!termsAgreed) { showToast('Прийміть умови користування'); return }
 
     setSavingProfile(true)
     try {
@@ -318,9 +318,9 @@ export default function Auth({ user, profile, onProfileSaved }) {
       console.error(e)
       if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return
       if (e.code === 'auth/popup-blocked') {
-        setGoogleError('Браузер заблокував вікно. Дозволь popup або використай SMS/Email')
+        setGoogleError('Браузер заблокував вікно. Дозвольте popup або скористайтеся SMS/Email')
       } else {
-        setGoogleError('Не вдалось увійти через Google' + (e?.code ? ' (' + e.code + ')' : '') + '. Спробуй SMS або Email')
+        setGoogleError('Не вдалось увійти через Google' + (e?.code ? ' (' + e.code + ')' : '') + '. Спробуйте SMS або Email')
       }
     } finally {
       setGoogleLoading(false)
@@ -333,7 +333,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
       .then(u => { if (u) { setGoogleLoading(true); return completeGoogleSignIn(u) } })
       .catch(e => {
         console.error(e)
-        setGoogleError('Не вдалось увійти через Google' + (e?.code ? ' (' + e.code + ')' : '') + '. Спробуй SMS або Email')
+        setGoogleError('Не вдалось увійти через Google' + (e?.code ? ' (' + e.code + ')' : '') + '. Спробуйте SMS або Email')
       })
       .finally(() => setGoogleLoading(false))
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -344,18 +344,18 @@ export default function Auth({ user, profile, onProfileSaved }) {
       case 'auth/wrong-password':
       case 'auth/invalid-credential': return 'Невірний email або пароль'
       case 'auth/user-not-found': return 'Акаунт з таким email не знайдено'
-      case 'auth/email-already-in-use': return 'Email вже використовується. Спробуй увійти'
+      case 'auth/email-already-in-use': return 'Email вже використовується. Спробуйте увійти'
       case 'auth/invalid-email': return 'Невірний формат email'
-      case 'auth/too-many-requests': return 'Забагато спроб. Спробуй пізніше'
+      case 'auth/too-many-requests': return 'Забагато спроб. Спробуйте пізніше'
       case 'auth/weak-password': return 'Пароль занадто простий (мінімум 6 символів)'
-      default: return 'Помилка. Перевір дані і спробуй ще раз'
+      default: return 'Помилка. Перевірте дані і спробуйте ще раз'
     }
   }
 
   // ─── EMAIL LOGIN ──────────────────────────────────────
   const handleEmailLogin = async () => {
     setPhoneError('')
-    if (!email || !password) { setPhoneError('Заповни обидва поля'); return }
+    if (!email || !password) { setPhoneError('Заповніть обидва поля'); return }
     setSending(true)
     try {
       const u = await signInWithEmail(email, password)
@@ -377,7 +377,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
   // ─── EMAIL REGISTER ──────────────────────────────────────
   const handleEmailRegister = async () => {
     setPhoneError('')
-    if (!email || !password) { setPhoneError('Заповни обидва поля'); return }
+    if (!email || !password) { setPhoneError('Заповніть обидва поля'); return }
     if (password.length < 6) { setPhoneError('Пароль мінімум 6 символів'); return }
     setSending(true)
     try {
@@ -393,13 +393,13 @@ export default function Auth({ user, profile, onProfileSaved }) {
 
   const handleSendReset = async () => {
     setResetError('')
-    if (!resetEmail) { setResetError('Введи email'); return }
+    if (!resetEmail) { setResetError('Введіть email'); return }
     setResetSending(true)
     try {
       await sendPasswordReset(resetEmail)
       setResetDone(true)
     } catch (e) {
-      setResetError(e.code === 'auth/user-not-found' ? 'Акаунт з таким email не знайдено' : 'Помилка. Перевір email і спробуй ще раз')
+      setResetError(e.code === 'auth/user-not-found' ? 'Акаунт з таким email не знайдено' : 'Помилка. Перевірте email і спробуйте ще раз')
     } finally {
       setResetSending(false)
     }
@@ -531,12 +531,12 @@ export default function Auth({ user, profile, onProfileSaved }) {
           )}
 
           {authMode === 'sms' ? (<>
-            <h1 className="auth-h1">Введи свій <span className="acc">телефон</span></h1>
+            <h1 className="auth-h1">Введіть свій <span className="acc">телефон</span></h1>
             <p className="auth-sub">Надішлемо SMS-код для підтвердження.</p>
             {inAppBrowser && (
               <div className="auth-note auth-note--warn">
                 <span><MetalIcon name="warn" size={18}/></span>
-                <span>Viber-браузер може блокувати SMS. Відкрий у <b>Safari</b> або скористайся <b>Email</b>.</span>
+                <span>Viber-браузер може блокувати SMS. Відкрийте у <b>Safari</b> або скористайтеся <b>Email</b>.</span>
               </div>
             )}
             <div className="phone-card">
@@ -571,7 +571,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
               {resetDone ? (<>
                 <div className="auth-step pub-center">
                   <MetalIcon name="mail" size={56}/>
-                  <p className="auth-sub">Перевір <b>{resetEmail}</b><br/>і перейди за посиланням у листі.</p>
+                  <p className="auth-sub">Перевірте <b>{resetEmail}</b><br/>і перейдіть за посиланням у листі.</p>
                 </div>
                 <div>
                   <button className="fg-btn fg-btn--primary" onClick={()=>{setResetMode(false);setResetDone(false);setResetEmail('')}}>
@@ -579,7 +579,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
                   </button>
                 </div>
               </>) : (<>
-                <p className="auth-sub">Вкажи email — надішлемо посилання для зміни паролю.</p>
+                <p className="auth-sub">Вкажіть email — надішлемо посилання для зміни паролю.</p>
                 <div className="field">
                   <div className="field-label">Email</div>
                   <input className="text-input" type="email" placeholder="you@example.com"
@@ -595,7 +595,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
               </>)}
             </>) : (<>
               <h1 className="auth-h1">Вхід через <span className="acc">Email</span></h1>
-              <p className="auth-sub">Введи пошту та пароль від свого акаунту.</p>
+              <p className="auth-sub">Введіть пошту та пароль від свого акаунту.</p>
               <div className="field">
                 <div className="field-label">Email</div>
                 <input className="text-input" type="email" placeholder="you@example.com" autoComplete="email"
@@ -621,7 +621,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
             </>)
           ) : (<>
             <h1 className="auth-h1">Реєстрація через <span className="acc">Email</span></h1>
-            <p className="auth-sub">Введи пошту та придумай пароль.</p>
+            <p className="auth-sub">Введіть пошту та придумайте пароль.</p>
             <div className="field">
               <div className="field-label">Email</div>
               <input className="text-input" type="email" placeholder="you@example.com"
@@ -747,6 +747,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
             <div className="fg-card">
               <div className="terms-box">
                 {TERMS_PARAS.map((x,i)=><p key={i} style={{marginTop:x.gap?'1.2em':0}}>{x.cut?`Скасування або перенесення запису можливі ${cutWhen}.`:x.t}</p>)}
+                <p style={{marginTop:'1.2em'}}>Погоджуючись, ви також даєте згоду на обробку персональних даних відповідно до <a href={import.meta.env.BASE_URL + 'legal/privacy.html'} target="_blank" rel="noopener noreferrer" style={{color:'inherit',textDecoration:'underline'}}>Політики конфіденційності</a>.</p>
               </div>
               <button className="fg-btn fg-btn--primary" onClick={()=>{setTermsAgreed(true);setTermsOpen(false)}}>
                 Погоджуюсь ✓

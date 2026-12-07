@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
+import ErrorBoundary from './ErrorBoundary.jsx'
 import { initErrorReporter } from './errorReporter.js'
 import { initI18n } from './i18n/index.js'
 import { startLangSync } from './i18n/syncLang.js'
@@ -19,7 +20,7 @@ applyUiScale(readScale()) // масштаб інтерфейсу (Профіль
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
-      <App />
+      <ErrorBoundary><App /></ErrorBoundary>
     </BrowserRouter>
   </React.StrictMode>,
 )
