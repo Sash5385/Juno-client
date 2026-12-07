@@ -12,6 +12,7 @@ import { APP_VERSION } from '../version.js'
 import { CURRENCIES } from '../currency'
 import { MetalIcon } from '../MetalIcon'
 import './Landing.css'
+import { unabbrev } from '../utils/units.js'
 
 const SERVICE_COLORS = {
   green: '#7ed957', yellow: '#f7c948', blue: '#5b9bff', purple: '#c084fc', red: '#ff5a3c',
@@ -33,7 +34,7 @@ async function loadMaster(iid) {
     works: (profile?.galleryPhotos || []).map(p => p && p.url).filter(Boolean), // фотоколаж майстра = його роботи
     city: profile?.city || '',
     sym: (CURRENCIES.find(c => c[0] === currency) || CURRENCIES[0])[1],
-    services: list.filter(s => s && s.active && !s.archived).slice(0, 6),
+    services: list.filter(s => s && s.active && !s.archived).slice(0, 6).map(s => ({ ...s, name: unabbrev(s.name) })),
   }
 }
 

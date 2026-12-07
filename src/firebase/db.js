@@ -5,6 +5,7 @@
 import { db, auth } from './config'
 import { DEMO } from '../demo/demoMode'
 import { blockRangeUpdates, restoreRangeUpdates } from '../utils/slotRules'
+import { unabbrev } from '../utils/units.js'
 
 // ─── МУЛЬТИТЕНАНТНІСТЬ ──────────────────────────────────────────────
 // Один застосунок обслуговує студентів БАГАТЬОХ майстрів — кожен
@@ -600,7 +601,8 @@ export async function getAdminServices() {
   if (!snap.exists()) return []
   const val = snap.val()
   const arr = Array.isArray(val) ? val : Object.values(val)
-  return arr.filter(s => s && s.active && !s.archived)
+  // старі назви зі скороченнями показуємо повністю («1 год» → «1 година»)
+  return arr.filter(s => s && s.active && !s.archived).map(s => ({ ...s, name: unabbrev(s.name), ...(Array.isArray(s.addons) ? { addons: s.addons.map(a => (a ? { ...a, name: unabbrev(a.name) } : a)) } : {}) }))
 }
 
 // ─── REVIEWS (публічні, для лендингу) ──────────────────────────────
