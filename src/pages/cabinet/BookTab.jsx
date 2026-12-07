@@ -16,7 +16,7 @@ import './BookTab.css'
 import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
 import PhotoViewer from './PhotoViewer'
-import { durText, durClock, minutesText } from '../../utils/units.js'
+import { durText, durClock, minutesText, minutesAcc } from '../../utils/units.js'
 
 const FALLBACK_SERVICES = [
   { id:'sv1', name:'Стандарт', type:'school',  duration:60, price:0, colorId:'blue'   },
@@ -806,7 +806,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
     if (!nextLesson) return null
     const ms = nextLesson._ts - Date.now()
     const hours = ms / 3600000
-    if (hours < 1) return `через ${minutesText(Math.ceil(ms / 60000))}`
+    if (hours < 1) return `через ${minutesAcc(Math.ceil(ms / 60000))}`
     // «сьогодні/завтра» — за календарним днем, а не за кількістю годин до запису
     const dayStart = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime() }
     const dayDiff = Math.round((dayStart(nextLesson._ts) - dayStart(Date.now())) / 86400000)

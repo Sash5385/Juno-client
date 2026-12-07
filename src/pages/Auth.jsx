@@ -16,7 +16,7 @@ import CountrySelect from '../CountrySelect'
 import { MetalIcon } from '../MetalIcon'
 import { auth } from '../firebase/config'
 import { passkeysSupported, loginWithPasskey, passkeyErrorText, shouldAutoPasskey } from '../passkeys'
-import { hoursText } from '../utils/units.js'
+import { hoursAcc } from '../utils/units.js'
 
 const iosDevice = isIOSDevice()
 const inAppBrowser = isInAppBrowser()
@@ -57,7 +57,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
   const [cutoffH, setCutoffH] = useState(null)
   useEffect(() => { getAdminSettings().then(s => { const h = Number(s?.bookCutoffHours); if (Number.isFinite(h) && h >= 0) setCutoffH(h) }).catch(() => {}) }, [])
   const cutWhen = cutoffH == null || cutoffH === 24 ? 'не пізніше ніж за 24 години до початку'
-    : cutoffH === 0 ? 'у будь-який час до початку' : `не пізніше ніж за ${hoursText(cutoffH)} до початку`
+    : cutoffH === 0 ? 'у будь-який час до початку' : `не пізніше ніж за ${hoursAcc(cutoffH)} до початку`
 
   // Токен запрошення від майстра (?invite=...) — зберігаємо в sessionStorage, бо крок
   // SMS/reCAPTCHA іноді перезавантажує сторінку і параметр першого рендеру був би втрачений.
