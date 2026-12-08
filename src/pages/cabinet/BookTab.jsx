@@ -10,7 +10,7 @@ import { googleCalendarLink, downloadICS } from '../../utils/calendar'
 import { isGroupService, capacityOf, groupKeyOf, seatTimeKey, canJoinGroup, seatsLeft, seatsLabel } from '../../groups'
 import { normPackages, pickPackage, expiresLabel } from '../../packages'
 import { normIntake, answersOf, missingRequired, intakeNeeded, buildItems, YES, NO } from '../../intake'
-import { normAddons, pickAddons, addonsTotals, addonsSnapshot, addonsLabel, bufferOf, rangeTaken } from '../../addons'
+import { normAddons, pickAddons, addonsTotals, addonsSnapshot, addonsLabel, bufferOf, rangeTaken, rangeSurcharge } from '../../addons'
 import { useToast } from '../../hooks/useToast'
 import './BookTab.css'
 import { money } from '../../currency'
@@ -96,6 +96,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
     return null
   })
   const [slots, setSlots] = useState({})
+  // Слот за хвилиною від початку дня (для надбавок діапазону — rangeSurcharge)
+  const slotAt = (m) => slots[`slot${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}`]
   const [queueMap, setQueueMap] = useState({}) // time → count
   const [selectedTime, setSelectedTime] = useState(notifParams?.time || null)
   // Другий обраний годинний слот: два сусідні вільні години об'єднуються в один запис на 2 години
@@ -697,12 +699,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
         const slotDurHours = slotDurOf(slot)
         // Тривалість запису з допуслугами — за нею перевіряємо обід, перетини й вартість
         const needHours = slotDurHours + addonHours
-        let totalSurcharge = 0
-        for (let i = 0; !pkgOn && i < Math.ceil(needHours); i++) {
-          const coveredMin = slotStartMin + i * 60
-          const coveredKey = `slot${String(Math.floor(coveredMin/60)).padStart(2,'0')}${String(coveredMin%60).padStart(2,'0')}`
-          totalSurcharge += slots[coveredKey]?.surcharge || 0
-        }
+        const totalSurcharge = pkgOn ? 0 : rangeSurcharge(slotAt, slotStartMin, Math.round(needHours * 60))
         const [th2, tm2] = (slot.time || '0:0').split(':').map(Number)
         const slotMin = th2 * 60 + tm2
         const isExactlyMine = bookingsData.upcoming.some(b => {
@@ -1162,12 +1159,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
         const ctaStart = selectedTime2 && timeToMin(selectedTime2) < timeToMin(selectedTime) ? selectedTime2 : selectedTime
         const [sh, sm] = ctaStart.split(':').map(Number)
         const startMin = sh * 60 + sm
-        let surcharge = 0
-        for (let i = 0; i < Math.ceil(durationHours); i++) {
-          const slotMin = startMin + i * 60
-          const key = `slot${String(Math.floor(slotMin/60)).padStart(2,'0')}${String(slotMin%60).padStart(2,'0')}`
-          surcharge += slots[key]?.surcharge || 0
-        }
+        const surcharge = rangeSurcharge(slotAt, startMin, Math.round(durationHours * 60))
         const ctaFixed = (!pkgOn && !selectedTime2) ? (slots[`slot${ctaStart.replace(':', '')}`]?.fixedPrice ?? null) : null
         const baseP = lessonBase(baseHours)
         // Ціна самої послуги (тариф/надбавка/знижка) і разом із допуслугами
