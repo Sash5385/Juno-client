@@ -97,8 +97,8 @@
   max-width: 100%; padding: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .botnav-btn.active .botnav-ico, .botnav-btn.active .botnav-lbl { color: var(--accent); }
-/* 320–359px: «Мої записи» не влазить у 1/5 ширини — трохи щільніший підпис замість «Мої зап…» */
-@media (max-width: 359px) { .botnav-lbl { font-size: 10px; letter-spacing: -0.2px; } }
+/* 320–359px: «Мої записи» ледь влазить у 1/5 ширини — щільніший підпис (не менше 11px, щоб читалося) */
+@media (max-width: 359px) { .botnav-lbl { font-size: 11px; letter-spacing: -0.3px; } }
 .botnav-badge {
   position: absolute; top: 4px; left: 50%; margin-left: 6px;
   min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;

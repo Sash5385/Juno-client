@@ -4,7 +4,7 @@ import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
 import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid } from '../../firebase/db'
-import { getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
+import { getMonthGrid, getMonthName, getMonthGen, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
 import { googleCalendarLink, downloadICS } from '../../utils/calendar'
 import { isGroupService, capacityOf, groupKeyOf, seatTimeKey, canJoinGroup, seatsLeft, seatsLabel } from '../../groups'
@@ -831,23 +831,18 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
         <div className="banner-info">
           <div className="banner-greet">Привіт,</div>
           <div className="banner-name">{profile?.name?.split(' ')[0] || 'Клієнт'}</div>
-          {selectedService?.name && <div className="banner-tag">{selectedService.name}</div>}
-        </div>
-      </div>
-
-      {/* NEXT LESSON BANNER */}
-      {nextLesson && nextLessonLabel && (
-        <div className="fg-card fg-card--accent cab-note">
-          <MetalIcon name="calendar" size={26}/>
-          <div className="fg-grow">
-            <div className="fg-text cab-note-title">Найближчий запис</div>
-            <div className="fg-muted">{nextLessonLabel}</div>
-          </div>
-          {nextLesson.status === 'pending' && (
-            <div className="fg-chip cab-chip-gold">очікує</div>
+          {/* Назва послуги тут — лише коли плиток вибору немає (одна послуга), інакше дублює вибір нижче */}
+          {selectedService?.name && !showSvcStep && <div className="banner-tag">{selectedService.name}</div>}
+          {/* Найближчий запис — одним рядком у банері (раніше окрема картка над вибором послуги) */}
+          {nextLesson && nextLessonLabel && (
+            <div className="banner-next">
+              <MetalIcon name="calendar" size={14}/>
+              <span>{`Найближчий запис: ${nextLessonLabel}`}</span>
+              {nextLesson.status === 'pending' && <span className="fg-chip cab-chip-gold">очікує</span>}
+            </div>
           )}
         </div>
-      )}
+      </div>
 
       {/* ПАКЕТИ клієнта */}
       {packages.filter(p => p.left > 0 && (!p.expiresAt || p.expiresAt > Date.now())).map(p => (
@@ -1014,6 +1009,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                 className={`cal-day ${disabled ? 'disabled' : ''} ${isToday ? 'today' : ''} ${selected ? 'selected' : ''} ${dayClass}`}
                 onClick={() => { if (!disabled) { setLoading(true); setSelectedDate(d) } }}
                 disabled={disabled}
+                aria-pressed={!!selected}
+                aria-label={`${d.getDate()} ${getMonthGen(d.getMonth())}: ${disabled ? 'недоступно' : avail === 'free' ? 'вільно' : avail === 'partial' ? 'мало вільних' : avail === 'full' ? 'зайнято' : avail === null ? 'немає записів' : 'завантаження'}`}
               >
                 {d.getDate()}
               </button>
@@ -1146,7 +1143,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
               </Hint>
               {baseDurationHours === 1 && (
                 <Hint>
-                  Щоб записатись на 2 години поспіль — оберіть два сусідні вільні слоти.
+                  Потрібно більше часу? Оберіть два сусідні вільні слоти — вони об'єднаються в один запис.
                 </Hint>
               )}
             </>

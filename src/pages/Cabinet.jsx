@@ -5,7 +5,7 @@ import { useToast } from '../hooks/useToast'
 import { useBookings } from '../hooks/useBookings'
 import { useChatThreads } from '../hooks/useChatThreads'
 import { useBackClose } from '../hooks/useBackButton'
-import { subscribeQueueOffers, claimQueueOffer, declineQueueOffer, subscribeDirectUnread, markDirectChatRead, subscribeNotifications, subscribeUserQueue } from '../firebase/db'
+import { subscribeQueueOffers, claimQueueOffer, declineQueueOffer, subscribeDirectUnread, subscribeNotifications, subscribeUserQueue } from '../firebase/db'
 
 import BookTab from './cabinet/BookTab'
 import BookingPaused from './cabinet/BookingPaused'
@@ -31,7 +31,7 @@ const TITLES = {
   progress: 'Прогрес',
   queue: 'Черга',
   chat: 'Чат',
-  notifications: 'Повідомлення',
+  notifications: 'Події',
   profile: 'Профіль'
 }
 
@@ -99,7 +99,6 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
     [allNotifs, lastSeenNotifTs]
   )
 
-  const bellCount = unreadChat + newBookings + unreadNotifs
 
   const markBookingsSeen = () => {
     if (!lsKey) return
@@ -124,19 +123,6 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
     if (!user?.uid) return
     return subscribeNotifications(user.uid, setAllNotifs)
   }, [user?.uid])
-
-  const handleBellClick = () => {
-    if (unreadNotifs > 0) {
-      markNotifsSeen()
-      switchTab('notifications')
-    } else if (unreadChat > 0) {
-      if (user?.uid) markDirectChatRead(user.uid)
-      switchTab('chat')
-    } else {
-      markBookingsSeen()
-      switchTab('bookings')
-    }
-  }
 
   useEffect(() => {
     if (!user?.uid) return
@@ -225,14 +211,6 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
           <button className={`cab-icon-btn cab-ic-profile${activeTab === 'profile' ? ' cab-ic-active' : ''}`} onClick={() => switchTab('profile')} aria-label="Профіль">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
           </button>
-          <button className="cab-icon-btn cab-ic-bell" onClick={handleBellClick} aria-label="Сповіщення">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-            {bellCount > 0 && (
-              <div className="badge">{bellCount}</div>
-            )}
-          </button>
         </div>
       </header>
 
@@ -262,7 +240,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
         <div className={`fade-up cab-page${displayedTab === 'chat' ? ' cab-page--chat' : ''}`} key={displayedTab}>
           <Suspense fallback={<div className="cab-loading"><div className="spinner"/></div>}>
           {displayedTab === 'book' && (licenseReadOnly ? <BookingPaused /> : <BookTab user={user} profile={profile} bookingsData={bookingsData} notifParams={notifParams} />)}
-          {displayedTab === 'bookings' && <BookingsTab user={user} profile={profile} bookingsData={bookingsData} />}
+          {displayedTab === 'bookings' && <BookingsTab user={user} profile={profile} bookingsData={bookingsData} onOpenCalendar={() => nav('/cabinet/profile#calendar')} />}
           {displayedTab === 'progress' && <ProgressTab user={user} profile={profile} bookingsData={bookingsData} />}
           {displayedTab === 'queue' && <QueueTab user={user} profile={profile} />}
           {displayedTab === 'chat' && <ChatTab user={user} profile={profile} threads={chatThreads} unreadSalon={unreadSalon} />}

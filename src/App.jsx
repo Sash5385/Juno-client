@@ -7,12 +7,12 @@ function SaveRedirect({ to }) {
   if (location.search) saveRedirectAfterLogin(location.pathname, location.search)
   return <Navigate to={to} replace />
 }
-import { useEffect, useState, useRef, lazy, Suspense } from 'react'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { Capacitor } from '@capacitor/core'
 import { auth } from './firebase/config'
 import {
-  getUserProfile, subscribeUserAdminFields, updateUserProfile, createBooking, claimSlot,
+  getUserProfile, subscribeUserAdminFields, updateUserProfile,
   setCurrentTenant, loadStoredTenant, resolveSlug, getCurrentSlug, getAdminSettings,
 } from './firebase/db'
 import { startTerms } from './terms'
@@ -20,7 +20,6 @@ import { startTerms } from './terms'
 const loadPush = () => import('./firebase/push')
 import { useAppUpdate } from './hooks/useAppUpdate'
 import { useLicense, isLicenseReadOnly, LicenseContext } from './hooks/useLicense'
-import BookingPaused from './pages/cabinet/BookingPaused'
 import { useToast } from './hooks/useToast'
 import { consumeBackHandler } from './hooks/useBackButton'
 import { APP_VERSION } from './version.js'
@@ -35,7 +34,6 @@ const loadCabinet = () => import('./pages/Cabinet')
 const cabinetPreload = loadCabinet()
 const Cabinet = lazy(() => cabinetPreload.catch(loadCabinet))
 const Landing = lazy(() => import('./pages/Landing'))
-const PublicSchedule = lazy(() => import('./pages/PublicSchedule'))
 const About = lazy(() => import('./pages/About'))
 const SalonPage = lazy(() => import('./pages/SalonPage'))
 const PageFallback = () => <div style={{display:'flex',justifyContent:'center',padding:'80px 0'}}><div className="spinner"/></div>
@@ -203,7 +201,7 @@ function InstallBanner() {
 export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { showToast, ToastEl } = useToast()
+  const { ToastEl } = useToast()
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -215,7 +213,6 @@ export default function App() {
   const [tenantResolveFailed, setTenantResolveFailed] = useState(false)
   const [, setCurV] = useState(0) // перемальовує ціни після завантаження валюти майстра
   const license = useLicense(tenantIid)
-  const pendingBookingRef = useRef(null)
   const { needRefresh, updateServiceWorker, isUpdating } = useAppUpdate()
   // Банер оновлення висить над навігацією: поки він є, прокрутка отримує додатковий нижній відступ (див. global.css)
   useEffect(() => {
@@ -395,34 +392,6 @@ export default function App() {
     if (!auth.currentUser) return
     const p = await getUserProfile(auth.currentUser.uid)
     setProfile(p)
-    const pb = pendingBookingRef.current
-    if (pb && p) {
-      try {
-        // Атомарно займаємо весь діапазон — міг бути зайнятий поки користувач авторизувався
-        const claimed = await claimSlot(pb.date, pb.time, pb.duration, 30)
-        if (!claimed) {
-          showToast('На жаль, цей слот вже зайняли поки ви авторизувались. Оберіть інший час.')
-        } else {
-          await createBooking(auth.currentUser.uid, {
-            date: pb.date,
-            time: pb.time,
-            serviceType: p.studentType || pb.serviceType,
-            serviceName: (p.studentType || pb.serviceType) === 'school' ? 'Стандарт' : 'Індивідуальний',
-            durationHours: pb.duration,
-            studentName: p.name,
-            phone: p.phone || auth.currentUser.phoneNumber,
-          })
-        }
-      } catch (e) {
-        console.error('Auto-book failed:', e)
-      }
-      pendingBookingRef.current = null
-    }
-  }
-
-  const handleBook = (booking) => {
-    pendingBookingRef.current = booking
-    navigate('/auth')
   }
 
   // Публічна сторінка салону /s/{slug} — не залежить від майстра й входу
@@ -483,12 +452,8 @@ export default function App() {
           : <Landing user={user} profile={profile} />
       } />
 
-      {/* Публічний розклад — перед авторизацією */}
-      <Route path="/schedule" element={
-        user && profile
-          ? <Navigate to="/cabinet" replace />
-          : (licenseReadOnly ? <BookingPaused /> : <PublicSchedule onBook={handleBook} />)
-      } />
+      {/* Старий публічний розклад (типи «Стандарт/Індивідуальний» замість послуг майстра) — тепер одразу вхід і вкладка «Запис» */}
+      <Route path="/schedule" element={<Navigate to={user && profile ? '/cabinet' : '/auth'} replace />} />
 
       {/* Авторизація */}
       <Route path="/auth" element={

@@ -136,6 +136,12 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const [calBusy, setCalBusy] = useState(false);
   const [calRevokeOpen, setCalRevokeOpen] = useState(false);
   useEffect(() => { getCalToken(user.uid).then(setCalTokenState).catch(() => setCalTokenState(null)); }, [user.uid]);
+  // Перехід з «Записів» (/cabinet/profile#calendar) — прокрутити до розділу «Календар»
+  useEffect(() => {
+    if (window.location.hash !== "#calendar") return;
+    const t = setTimeout(() => document.getElementById("pf-calendar")?.scrollIntoView({ behavior: "smooth", block: "center" }), 450);
+    return () => clearTimeout(t);
+  }, []);
   const calFeed = calToken ? calendarFeedUrl(getCurrentIid(), user.uid, calToken) : "";
   const isApple = typeof navigator !== "undefined" && /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
   const enableCalendar = async () => {
@@ -329,7 +335,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         )}
       </div>
 
-      <div className="profile-section">
+      <div className="profile-section" id="pf-calendar">
         <div className="fg-label">Календар</div>
         <Hint>
           Ваші записи самі з'являтимуться в календарі телефону: нові, перенесені й скасовані оновлюються автоматично.

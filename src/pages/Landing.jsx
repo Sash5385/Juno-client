@@ -6,10 +6,11 @@ import { useSalonMode } from '../hooks/useSalonMode'
 import { getAdminSettings, getApprovedReviews, getAdminServices, getUpcomingFreeSlots, subscribeMasters } from '../firebase/db'
 import { parseYMD, getDayName, getMonthShort, formatDateYMD } from '../utils/date'
 import './Landing.css'
-import { cur as curSym, money } from '../currency'
+import { cur as curSym } from '../currency'
 import { MetalIcon } from '../MetalIcon'
 import { durText } from '../utils/units.js'
 import { LEGAL_READY } from '../legal.js'
+import { saveRedirectAfterLogin } from '../utils/redirectAfterLogin'
 
 // Та сама палітра, що й у виборі кольору послуги в адмінці (colorId) —
 // бабл ціни на лендингу тонується в колір, обраний для послуги там.
@@ -101,15 +102,9 @@ export default function Landing({ user, profile }) {
     getUpcomingFreeSlots(12).then(setUpcomingSlots).catch(() => {})
   }, [])
 
-  // Ціна за годину для кожного напрямку — перша активна 1-годинна послуга цього типу.
-  // Дефолтні послуги з ціною 0 ₴ не показуємо
+  // Ціни — справжні послуги майстра (назва, тривалість, ціна); дефолтні послуги з ціною 0 не показуємо
   const salonOn = useSalonMode()
-  const schoolService = services.find(s => s.type === 'school' && Number(s.duration) === 60 && Number(s.price) > 0)
-  const privateService = services.find(s => s.type === 'private' && Number(s.duration) === 60 && Number(s.price) > 0)
-  // Салон: усі активні послуги з ціною (а не лише «Стандарт/Індивідуальні»)
-  const salonServices = salonOn ? services.filter(s => Number(s.price) > 0).slice(0, 8) : []
-  const schoolService2h = services.find(s => s.type === 'school' && Number(s.duration) === 120)
-  const privateService2h = services.find(s => s.type === 'private' && Number(s.duration) === 120)
+  const priceServices = services.filter(s => Number(s.price) > 0).slice(0, 8)
   const nearestSlot = upcomingSlots[0]
 
   const instructorName = instructorProfile?.name || 'Майстер'
@@ -130,11 +125,17 @@ export default function Landing({ user, profile }) {
   const collageSlots = [[], [], []]
   galleryPhotos.forEach((p, i) => collageSlots[i % 3].push(p.url))
 
-  const goAuth = () => nav(user && profile ? '/cabinet' : '/schedule')
-  const goRegister = () => nav(user && profile ? '/cabinet' : '/auth')
-  // Публічний розклад (PublicSchedule) сам веде вибором дати й часу — тут
-  // просто відкриваємо його, конкретний слот з тизера клієнт обере там же.
-  const goBookSlot = () => goAuth()
+  const goAuth = () => nav(user && profile ? '/cabinet' : '/auth')
+  const goRegister = goAuth
+  // Обраний на лендингу час: вкладка «Запис» відкриється з цим днем і часом (/cabinet?date=&time=);
+  // без входу — спершу вхід, а після нього повернення саме сюди
+  const goBookSlot = (s) => {
+    if (!s) return goAuth()
+    const target = `?date=${s.date}&time=${s.time}`
+    if (user && profile) return nav('/cabinet' + target)
+    saveRedirectAfterLogin('/cabinet', target)
+    nav('/auth')
+  }
 
   return (
     <div className="landing-page">
@@ -213,42 +214,18 @@ export default function Landing({ user, profile }) {
         )}
 
         {/* PRICING */}
-        {salonServices.length > 0 ? (
+        {priceServices.length > 0 && (
         <Reveal>
         <section className="lsection">
           <h2 className="fg-h2">Скільки коштує запис</h2>
           <div className="pricing-bubbles">
-            {salonServices.map(sv => (
+            {priceServices.map(sv => (
               <div key={sv.id || sv.name} className="fg-card pricing-bubble" style={{ '--c': colorOfService(sv.colorId) }}>
                 <div className="fg-h2 pricing-bubble-lbl">{sv.name}</div>
-                <div className="pricing-bubble-num">{sv.price}<span>₴</span></div>
+                <div className="pricing-bubble-num">{sv.price}<span>{` ${curSym()}`}</span></div>
                 {Number(sv.duration) > 0 && <div className="fg-muted pricing-bubble-sub">{durText(Number(sv.duration))}</div>}
               </div>
             ))}
-          </div>
-        </section>
-        </Reveal>
-        ) : (schoolService || privateService) && (
-        <Reveal>
-        <section className="lsection">
-          <h2 className="fg-h2">Скільки коштує запис</h2>
-          <div className="pricing-bubbles">
-            {schoolService && (
-              <div className="fg-card pricing-bubble" style={{ '--c': colorOfService(schoolService.colorId) }}>
-                <div className="pricing-bubble-icon"><MetalIcon name="calendar" size={28}/></div>
-                <div className="fg-h2 pricing-bubble-lbl">Стандарт</div>
-                <div className="pricing-bubble-num">{schoolService.price}<span>{` ${curSym()} за годину`}</span></div>
-                {schoolService2h && <div className="fg-muted pricing-bubble-sub">2 години — <b>{money(schoolService2h.price)}</b></div>}
-              </div>
-            )}
-            {privateService && (
-              <div className="fg-card pricing-bubble" style={{ '--c': colorOfService(privateService.colorId) }}>
-                <div className="pricing-bubble-icon"><MetalIcon name="user" size={28}/></div>
-                <div className="fg-h2 pricing-bubble-lbl">Індивідуальні</div>
-                <div className="pricing-bubble-num">{privateService.price}<span>{` ${curSym()} за годину`}</span></div>
-                {privateService2h && <div className="fg-muted pricing-bubble-sub">2 години — <b>{money(privateService2h.price)}</b></div>}
-              </div>
-            )}
           </div>
         </section>
         </Reveal>
@@ -268,7 +245,7 @@ export default function Landing({ user, profile }) {
                 ? `Ще ${upcomingSlots.length - 1} вільних варіантів цього тижня`
                 : 'Встигни записатись, поки є місце'}
             </div>
-            <button className="fg-btn fg-btn--primary next-slot-cta" onClick={goBookSlot}><MetalIcon name="calendar" size={20}/>Забронювати</button>
+            <button className="fg-btn fg-btn--primary next-slot-cta" onClick={() => goBookSlot(nearestSlot)}><MetalIcon name="calendar" size={20}/>Забронювати</button>
           </div>
 
           {upcomingSlots.length > 1 && (
@@ -279,7 +256,7 @@ export default function Landing({ user, profile }) {
                   <button
                     key={`${s.date}_${s.time}`}
                     className={`slot-chip${i === 0 ? ' active' : ''}`}
-                    onClick={goBookSlot}
+                    onClick={() => goBookSlot(s)}
                   >
                     <div className="slot-chip-day">{slotDayLabel(s.date)}</div>
                     <div className="slot-chip-date">{slotDateShort(s.date)}</div>

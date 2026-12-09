@@ -32,10 +32,12 @@ export function durText(min) {
 }
 // Тривалість у годинах (1.25) → як durText
 export const durHoursText = (hours) => durText((Number(hours) || 0) * 60);
-// Компактно для вузьких місць (плитки, картки розкладу): «1:30», «0:45», «2:00»
+// Компактно для вузьких місць (плитки, слоти): «1 год», «1 год 30 хв», «45 хв» (не «1:30» — читалося як час)
 export function durClock(min) {
   const t = Math.max(0, Math.round(Number(min) || 0));
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+  const h = Math.floor(t / 60), m = t % 60;
+  if (h === 0) return `${m} хв`;
+  return m === 0 ? `${h} год` : `${h} год ${m} хв`;
 }
 
 // Місяці в родовому відмінку для дат: «7 грудня»

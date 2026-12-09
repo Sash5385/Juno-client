@@ -4,11 +4,10 @@ import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { useToast } from '../../hooks/useToast'
 import { useBackClose } from '../../hooks/useBackButton'
-import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews } from '../../firebase/db'
+import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews, getCalToken } from '../../firebase/db'
 import { formatDurHours } from '../../utils/format'
 import { normAddons, addonsLabel, bufferOf, rangeTaken } from '../../addons'
 import { parseYMD, getMonthShort, getMonthGen, getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay } from '../../utils/date'
-import { googleCalendarLink, downloadICS } from '../../utils/calendar'
 import { LicenseContext } from '../../hooks/useLicense'
 import './BookingsTab.css'
 import './BookTab.css'
@@ -304,7 +303,7 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
 }
 
 // ─── MAIN ────────────────────────────────────────────────────────
-export default function BookingsTab({ user, profile, bookingsData }) {
+export default function BookingsTab({ user, profile, bookingsData, onOpenCalendar }) {
   const { readOnly: licenseReadOnly } = useContext(LicenseContext)
   const { upcoming, completed, loading } = bookingsData
   // ?review=<bookingId> з пушу «Оцініть урок» — прокрутити до картки уроку (там зірки оцінки) і підсвітити
@@ -340,7 +339,9 @@ export default function BookingsTab({ user, profile, bookingsData }) {
   }
   const [cancelConfirmId, setCancelConfirmId] = useState(null)
   const [noteOpenId, setNoteOpenId] = useState(null)
-  const [calOpenId, setCalOpenId] = useState(null) // яка картка розгорнула вибір календаря
+  // Підписка на календар уже ввімкнена? (тоді кнопку «Синхронізувати» в картці «Наступний запис» не показуємо)
+  const [calSynced, setCalSynced] = useState(null)
+  useEffect(() => { getCalToken(user.uid).then(t => setCalSynced(!!t)).catch(() => setCalSynced(true)) }, [user.uid])
   const [noteDraft, setNoteDraft] = useState('')
   const [toast, setToast] = useState(null)
   const [adminCfg, setAdminCfg] = useState({ bookCutoffHours: 24, studentCanCancel: true })
@@ -502,31 +503,13 @@ export default function BookingsTab({ user, profile, bookingsData }) {
             </div>
           )}
           {!isPast && b.status !== 'cancelled' && (
-            calOpenId === b.id ? (
-              <div className="booking-cal-row">
-                <a href={googleCalendarLink(b)} target="_blank" rel="noopener noreferrer" className="cal-add-btn" onClick={() => setCalOpenId(null)}>
-                  <MetalIcon name="calendar" size={18}/>Google Calendar
-                </a>
-                <button className="cal-add-btn" onClick={() => { downloadICS(b); setCalOpenId(null) }}>
-                  <MetalIcon name="apple" size={18}/>Apple Calendar
-                </button>
-              </div>
-            ) : (
-              <div className="booking-cal-row">
-                <button className="cal-add-btn" onClick={() => setCalOpenId(b.id)}>
-                  <MetalIcon name="calendar" size={18}/>Додати в календар
-                </button>
-              </div>
-            )
-          )}
-          {!isPast && b.status !== 'cancelled' && (
             <div className="booking-note">
               {noteOpenId === b.id ? (
                 <div className="booking-note-edit">
                   <textarea
                     value={noteDraft}
                     onChange={e=>setNoteDraft(e.target.value)}
-                    placeholder="Що хочете відпрацювати на уроці?"
+                    placeholder="Побажання до запису (необов'язково)"
                     maxLength={150}
                     rows={2}
                     className="fg-input booking-ta"
@@ -607,10 +590,11 @@ export default function BookingsTab({ user, profile, bookingsData }) {
                 <div className="bk-next-time">{next.time}</div>
                 <div className="fg-text" style={{fontWeight:'var(--fw-bold)'}}>{`${d.getDate()} ${getMonthGen(d.getMonth())}`}{next.serviceName ? ` · ${next.serviceName}` : ''}</div>
                 <div className="fg-muted">{formatDurHours(next.durationHours || 1)}{normAddons(next.addons).length > 0 ? ` · +${addonsLabel(normAddons(next.addons))}` : ''}</div>
-                <div className="booking-cal-row">
-                  <a href={googleCalendarLink(next)} target="_blank" rel="noopener noreferrer" className="cal-add-btn"><MetalIcon name="calendar" size={18}/>Google Calendar</a>
-                  <button className="cal-add-btn" onClick={() => downloadICS(next)}><MetalIcon name="apple" size={18}/>Apple Calendar</button>
-                </div>
+                {calSynced === false && onOpenCalendar && (
+                  <div className="booking-cal-row">
+                    <button className="cal-add-btn" onClick={onOpenCalendar}><MetalIcon name="calendar" size={18}/>Синхронізувати з календарем</button>
+                  </div>
+                )}
               </div>
             )
           })()}

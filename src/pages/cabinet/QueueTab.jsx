@@ -124,7 +124,7 @@ export default function QueueTab({ user, profile }) {
                 </button>
               </div>
             ) : (
-              <button className="fg-btn fg-btn--danger" onClick={() => handleLeave(slot)} disabled={isLeaving}>
+              <button className="fg-btn" onClick={() => handleLeave(slot)} disabled={isLeaving}>
                 {isLeaving ? 'Виходжу...' : 'Вийти з черги'}
               </button>
             )}

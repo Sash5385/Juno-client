@@ -3,7 +3,11 @@ import { MetalIcon } from '../../MetalIcon'
 import { subscribeNotifications, clearNotification, clearAllNotifications } from '../../firebase/db'
 import { subscribeTelegramBot, subscribeTelegramLink, newTelegramCode, saveTelegramCode, unlinkTelegram } from '../../firebase/telegram'
 import { DEMO } from '../../demo/demoMode'
+import ConfirmDialog from './ConfirmDialog'
 import './NotifTab.css'
+
+// Емодзі на краях заголовка (з пуш-текстів) — прибираємо при показі: тип уже показує MetalIcon зліва
+const cleanTitle = (s) => String(s || '').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').replace(/[\s\p{Extended_Pictographic}\uFE0F\u200D]+$/u, '')
 
 function fmtTs(ts) {
   if (!ts) return '';
@@ -69,6 +73,7 @@ function TelegramCard({ uid }) {
 
 export default function NotifTab({ user, onSeen }) {
   const [notifications, setNotifications] = useState([])
+  const [clearOpen, setClearOpen] = useState(false)
 
   useEffect(() => {
     if (!user?.uid) return
@@ -93,7 +98,7 @@ export default function NotifTab({ user, onSeen }) {
       )}
       {notifications.length > 0 && (
         <div className="notif-toolbar">
-          <button className="notif-clear-all" onClick={() => clearAllNotifications(user.uid)}>
+          <button className="notif-clear-all" onClick={() => setClearOpen(true)}>
             Очистити всі
           </button>
         </div>
@@ -108,7 +113,7 @@ export default function NotifTab({ user, onSeen }) {
               </div>
               <div className="notif-body">
                 <div className="notif-header">
-                  <span className="notif-title">{n.title}</span>
+                  <span className="notif-title">{cleanTitle(n.title)}</span>
                 </div>
                 {n.body && <div className="notif-text">{n.body}</div>}
                 <div className="notif-time">{n.date ? `${n.date} · ${n.time}` : fmtTs(n.ts)}</div>
@@ -118,6 +123,10 @@ export default function NotifTab({ user, onSeen }) {
           )
         })}
       </div>
+      <ConfirmDialog
+        open={clearOpen} title="Очистити всі сповіщення?" confirmLabel="Очистити" danger
+        onConfirm={() => { setClearOpen(false); clearAllNotifications(user.uid) }} onCancel={() => setClearOpen(false)}
+      />
     </div>
   )
 }

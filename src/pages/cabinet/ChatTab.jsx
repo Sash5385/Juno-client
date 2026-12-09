@@ -134,7 +134,8 @@ function DirectChat({ user, profile, mid, title }) {
 
       <div className="chat-input-area">
         <div className="chat-quick">
-          {['Підтверджую ✅','Скасовую ❌','Запізнюся ⏱','Дякую! 🙏','Коли наступний запис?'].map(q => (
+          {/* «Скасовую» тут не пропонуємо: повідомлення не скасовує запис (це — «Мої записи» → «Скасувати») */}
+          {['Підтверджую ✅','Запізнюся ⏱','Дякую! 🙏','Коли наступний запис?'].map(q => (
             <button key={q} className="chat-quick-btn" onClick={() => setText(q)}>{q}</button>
           ))}
         </div>
