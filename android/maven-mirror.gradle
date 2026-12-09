@@ -1,0 +1,5 @@
+// Maven Central інколи віддає 429 (Too Many Requests) — у CI беремо його офіційне дзеркало від Google
+def MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
+def fix = { RepositoryHandler r -> r.withType(MavenArtifactRepository).configureEach { repo -> if (repo.url.toString().contains("repo.maven.apache.org")) repo.url = MIRROR } }
+settingsEvaluated { s -> fix(s.pluginManagement.repositories) }
+allprojects { fix(buildscript.repositories); fix(repositories) }
