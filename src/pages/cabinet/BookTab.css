@@ -16,7 +16,13 @@
 .banner-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .banner-greet { display: none; }
 .banner-name { font-size: var(--fs-md); font-weight: var(--fw-bold); }
-.banner-next { flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--dim); }
+/* Рядок «Найближчий запис» — кнопка: тап веде у «Мої записи» */
+.banner-next {
+  flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--sp-1); min-height: 32px; padding: 4px 0; margin: 0;
+  background: none; border: 0; font: inherit; font-size: var(--fs-sm); color: var(--dim); text-align: left; cursor: pointer;
+}
+.banner-next:disabled { cursor: default; }
+.banner-next-go { flex-shrink: 0; font-size: var(--fs-md); line-height: 1; color: var(--acc-hi); }
 .banner-next > :first-child { flex-shrink: 0; margin-top: 2px; }
 .banner-next > span:first-of-type { flex: 1; min-width: 0; }
 .banner-tag {

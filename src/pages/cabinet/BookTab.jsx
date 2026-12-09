@@ -3,7 +3,7 @@ import Hint from './Hint'
 import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
-import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid } from '../../firebase/db'
+import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid, getCalToken } from '../../firebase/db'
 import { getMonthGrid, getMonthName, getMonthGen, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
 import { googleCalendarLink, downloadICS } from '../../utils/calendar'
@@ -51,8 +51,11 @@ const formatDurShort = durText // «1 година 30 хвилин»; у вуз�
 // Діалоги виносимо в body: предок .fade-up лишає transform, і position:fixed рахувався б від нього, а не від екрана
 const Portal = ({ children }) => createPortal(children, document.body)
 
-export default function BookTab({ user, profile, bookingsData, notifParams }) {
+export default function BookTab({ user, profile, bookingsData, notifParams, onOpenBookings }) {
   const { showToast, ToastEl } = useToast()
+  // Підписка на календар уже ввімкнена → після запису не пропонуємо додати подію вручну (було б двічі)
+  const [calSynced, setCalSynced] = useState(false)
+  useEffect(() => { if (user?.uid) getCalToken(user.uid).then(t => setCalSynced(!!t)).catch(() => {}) }, [user?.uid])
   const isPrivateStudent = profile?.studentType === 'private'
   // Індивідуальний клієнт бачить календар і слоти за налаштуваннями «Індивідуальний», «Стандарт» — за своїми
   const canPrivate = isPrivateStudent
@@ -835,11 +838,12 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
           {selectedService?.name && !showSvcStep && <div className="banner-tag">{selectedService.name}</div>}
           {/* Найближчий запис — одним рядком у банері (раніше окрема картка над вибором послуги) */}
           {nextLesson && nextLessonLabel && (
-            <div className="banner-next">
+            <button type="button" className="banner-next" onClick={onOpenBookings} disabled={!onOpenBookings}>
               <MetalIcon name="calendar" size={14}/>
               <span>{`Найближчий запис: ${nextLessonLabel}`}</span>
               {nextLesson.status === 'pending' && <span className="fg-chip cab-chip-gold">очікує</span>}
-            </div>
+              {onOpenBookings && <span className="banner-next-go" aria-hidden="true">›</span>}
+            </button>
           )}
         </div>
       </div>
@@ -1336,7 +1340,12 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                 </div>
               )}
             </div>
-            {successData.type === 'booking' && (
+            {successData.type === 'booking' && calSynced && (
+              <Hint style={{margin:'6px 0 12px'}}>
+                Запис сам з'явиться у вашому календарі — синхронізацію ввімкнено.
+              </Hint>
+            )}
+            {successData.type === 'booking' && !calSynced && (
               <div className="modal-footer" style={{marginBottom:4}}>
                 <a
                   href={googleCalendarLink({ date:successData.date, time:successData.time, durationHours:successData.durationHours, serviceName:successData.service?.name || successData.service })}
@@ -1352,7 +1361,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams }) {
                 ><span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="apple" size={20}/>Apple</span></button>
               </div>
             )}
-            {successData.type === 'booking' && (
+            {successData.type === 'booking' && !calSynced && (
               <Hint style={{margin:'6px 0 12px'}}>
                 Google відкриє подію з уже заповненими полями — натисніть там «Зберегти». «Apple» завантажить файл, який відкривається в будь-якому календарі.
               </Hint>

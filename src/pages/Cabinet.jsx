@@ -239,7 +239,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
       >
         <div className={`fade-up cab-page${displayedTab === 'chat' ? ' cab-page--chat' : ''}`} key={displayedTab}>
           <Suspense fallback={<div className="cab-loading"><div className="spinner"/></div>}>
-          {displayedTab === 'book' && (licenseReadOnly ? <BookingPaused /> : <BookTab user={user} profile={profile} bookingsData={bookingsData} notifParams={notifParams} />)}
+          {displayedTab === 'book' && (licenseReadOnly ? <BookingPaused /> : <BookTab user={user} profile={profile} bookingsData={bookingsData} notifParams={notifParams} onOpenBookings={() => switchTab('bookings')} />)}
           {displayedTab === 'bookings' && <BookingsTab user={user} profile={profile} bookingsData={bookingsData} onOpenCalendar={() => nav('/cabinet/profile#calendar')} />}
           {displayedTab === 'progress' && <ProgressTab user={user} profile={profile} bookingsData={bookingsData} />}
           {displayedTab === 'queue' && <QueueTab user={user} profile={profile} />}
