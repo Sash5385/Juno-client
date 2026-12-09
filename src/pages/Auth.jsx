@@ -697,7 +697,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
       {step === 'survey' && (
         <div className="fade-up auth-step">
           <h1 className="auth-h1">Розкажи <span className="acc">про себе</span></h1>
-          <p className="auth-sub">{salonOn ? 'Допоможе підібрати послугу' : 'Допоможе підібрати програму навчання'}</p>
+          <p className="auth-sub">{salonOn ? 'Допоможе підібрати послугу' : 'Щоб майстер знав, як до вас звертатись'}</p>
           {(user?.email || user?.phoneNumber) && (
             <p className="auth-sub">
               Ви увійшли як <b>{user.email || user.phoneNumber}</b>.{' '}
