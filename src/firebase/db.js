@@ -6,6 +6,7 @@ import { db, auth } from './config'
 import { DEMO } from '../demo/demoMode'
 import { blockRangeUpdates, restoreRangeUpdates } from '../utils/slotRules'
 import { unabbrev } from '../utils/units.js'
+import { watchAction, guardAction } from '../watchdog.js'
 
 // ─── МУЛЬТИТЕНАНТНІСТЬ ──────────────────────────────────────────────
 // Один застосунок обслуговує студентів БАГАТЬОХ майстрів — кожен
@@ -167,7 +168,9 @@ export async function getCalToken(uid) {
   return snap.exists() ? snap.val() : null
 }
 export async function setCalToken(uid, token) {
-  await set(iRef(`users/${uid}/calToken`), token || null)
+  const r = iRef(`users/${uid}/calToken`)
+  await guardAction(token ? 'Календар: увімкнути' : 'Календар: відкликати', set(r, token || null),
+    async () => ((await get(r)).val() || null) === (token || null) || 'посилання не збережено')
 }
 
 export async function updateUserProfile(uid, patch) {
@@ -268,17 +271,33 @@ export async function createBooking(uid, booking) {
   if (_blocked) throw new Error('Не вдалося виконати запис, спробуйте пізніше')
   const r = booking.id ? iRef(`bookings/${uid}/${booking.id}`) : push(iRef(`bookings/${uid}`))
   const clean = Object.fromEntries(Object.entries(booking).filter(([,v]) => v !== undefined))
-  await set(r, {
+  // Сторож: після запису перевіряємо в базі, що запис є і його час зайнятий (src/watchdog.js)
+  await guardAction(booking.rescheduledFrom ? 'Перенесення запису' : 'Запис', set(r, {
     ...clean,
     id: r.key,
     status: 'pending',
     createdAt: Date.now()
-  })
+  }), () => verifyBooked(uid, r.key, booking), { details: `${booking.date} ${booking.time}${booking.masterId ? ' · майстер ' + booking.masterId : ''}` })
   return r.key
 }
 
+// Запис є, не скасований, на свій час; для звичайного (не групового) — стартовий слот зайнятий
+async function verifyBooked(uid, id, b) {
+  const s = (await get(iRef(`bookings/${uid}/${id}`))).val()
+  if (!s) return 'запису немає'
+  if (s.status === 'cancelled') return 'запис скасований'
+  if (s.date !== b.date || s.time !== b.time) return `інший час: ${s.date} ${s.time}`
+  if (!b.groupKey && b.date && b.time) {
+    const slot = (await get(iRef(`${slotsRoot(b.masterId || null)}/${b.date}/slot${b.time.replace(':', '')}`))).val()
+    if (!slot || slot.available !== false) return `слот ${b.time} не зайнятий`
+  }
+  return true
+}
+
 export async function confirmAttendance(uid, bookingId) {
-  await update(iRef(`bookings/${uid}/${bookingId}`), { studentConfirmed: true })
+  const r = iRef(`bookings/${uid}/${bookingId}`)
+  await guardAction('Підтвердження присутності', update(r, { studentConfirmed: true }),
+    async () => (await get(r)).val()?.studentConfirmed === true || 'позначки немає')
 }
 
 export async function rateBooking(uid, bookingId, rating) {
@@ -309,6 +328,22 @@ export async function saveStudentNote(uid, bookingId, note) {
 }
 
 export async function cancelBooking(uid, bookingId, { isReschedule = false } = {}) {
+  const w = watchAction(isReschedule ? 'Перенесення (скасування старого запису)' : 'Скасування запису', bookingId)
+  try {
+    await cancelBookingRaw(uid, bookingId, isReschedule)
+  } catch (e) { w.cancel(); throw e }
+  // Сторож: запис скасований, а його стартовий слот уже не за цим клієнтом
+  w.ok(async () => {
+    const b = (await get(iRef(`bookings/${uid}/${bookingId}`))).val()
+    if (!b) return true
+    if (b.status !== 'cancelled') return `статус ${b.status}`
+    if (isReschedule || b.groupKey || !b.date || !b.time) return true
+    const slot = (await get(iRef(`${slotsRoot(b.masterId || null)}/${b.date}/slot${b.time.replace(':', '')}`))).val()
+    return slot?.bookedBy === uid ? `слот ${b.date} ${b.time} не звільнено` : true
+  })
+}
+
+async function cancelBookingRaw(uid, bookingId, isReschedule) {
   const snap = await get(iRef(`bookings/${uid}/${bookingId}`))
   const booking = snap.val()
   if (!booking) return
@@ -342,7 +377,8 @@ export async function cancelBooking(uid, bookingId, { isReschedule = false } = {
 export async function joinQueue(uid, date, time, studentType, durationHours = 1, name = '', phone = '', svc = {}) {
   if (_blocked) throw new Error('Не вдалося приєднатись до черги, спробуйте пізніше')
   const slotKey = qKey(date, time)
-  await set(iRef(`queue/${slotKey}/entries/${uid}`), {
+  const er = iRef(`queue/${slotKey}/entries/${uid}`)
+  await guardAction('Черга: стати', set(er, {
     uid,
     studentType,
     durationHours,
@@ -355,7 +391,7 @@ export async function joinQueue(uid, date, time, studentType, durationHours = 1,
     ...(svc.bufferMin > 0 ? { bufferMin: svc.bufferMin } : {}),
     addedAt: Date.now(),
     status: 'waiting'
-  })
+  }), async () => (await get(er)).exists() || 'запису в черзі немає', { details: slotKey })
 }
 
 export async function claimReservedSlot(date, time, uid, master = _master) {
@@ -372,7 +408,8 @@ export async function claimReservedSlot(date, time, uid, master = _master) {
 
 export async function leaveQueue(uid, date, time) {
   const slotKey = qKey(date, time)
-  await remove(iRef(`queue/${slotKey}/entries/${uid}`))
+  const er = iRef(`queue/${slotKey}/entries/${uid}`)
+  await guardAction('Черга: вийти', remove(er), async () => !(await get(er)).exists() || 'досі в черзі', { details: slotKey })
 }
 
 // Стан черги на слот для клієнта: { count — скільки чекають, mine — я в черзі (waiting/offered), position — моє місце }.
@@ -449,7 +486,11 @@ export async function joinGroupSeat(date, time, serviceId, capacity, bookingId, 
 // захоплені в цій же спробі й повертає false.
 // bufferMin — перерва після запису: слоти за записом теж займаються, але «м'яко»: лише наявні, не закриті майстром
 // і не зарезервовані для іншого. Якщо такий слот уже зайнятий записом — діапазон не береться (перерва потрібна).
-export async function claimSlot(date, startTime, durationHours = 1, intervalMin = 30, bufferMin = 0) {
+// Сторож лише на «завис»: false (слот зайняли) — звичайна відповідь, її показує інтерфейс
+export function claimSlot(date, startTime, durationHours = 1, intervalMin = 30, bufferMin = 0) {
+  return guardAction('Займаємо час', claimSlotRaw(date, startTime, durationHours, intervalMin, bufferMin), () => true, { details: `${date} ${startTime}` })
+}
+async function claimSlotRaw(date, startTime, durationHours, intervalMin, bufferMin) {
   if (_blocked) return false
   const uid = auth.currentUser?.uid || null
   const [h, m] = startTime.split(':').map(Number)

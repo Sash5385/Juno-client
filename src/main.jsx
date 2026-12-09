@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { initErrorReporter } from './errorReporter.js'
+import { initWatchdog } from './watchdog.js'
 import { initI18n } from './i18n/index.js'
 import { startLangSync } from './i18n/syncLang.js'
 import { applyUiScale, readScale } from './hooks/useTheme'
@@ -13,6 +14,8 @@ import './styles/palettes.css'
 import './styles/fog.css'
 
 initErrorReporter()
+// Мертві кліки й сторож критичних дій → журнал «Помилки» (src/watchdog.js)
+initWatchdog({ toastStyle: { background: 'var(--surface)', color: 'var(--accent)', borderLeft: '3px solid var(--accent)', boxShadow: 'var(--shadow)' } })
 initI18n()
 startLangSync()
 applyUiScale(readScale()) // масштаб інтерфейсу (Профіль → Розмір інтерфейсу) — до першого рендеру
