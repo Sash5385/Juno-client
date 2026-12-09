@@ -2,7 +2,9 @@ import LangSwitch from "../../i18n/LangSwitch";
 import Hint from './Hint'
 import { tr } from "../../i18n";
 import { useState, useEffect } from "react";
-import { updateUserProfile, getAdminSettings, getCurrentSlug } from "../../firebase/db";
+import { updateUserProfile, getAdminSettings, getCurrentSlug, getCalToken, setCalToken } from "../../firebase/db";
+import { newCalToken, calendarFeedUrl, webcalUrl, googleSubscribeUrl } from "../../utils/calendar";
+import { DEMO } from "../../demo/demoMode";
 import { useTheme, UI_SCALES } from "../../hooks/useTheme";
 import { useToast } from "../../hooks/useToast";
 import { getInitials, formatPhone } from "../../utils/format";
@@ -128,6 +130,34 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   };
 
   const [logoutOpen, setLogoutOpen] = useState(false);
+
+  // Підписка на календар: календар телефону сам підтягує записи за секретним посиланням (серверна функція calendarFeed)
+  const [calToken, setCalTokenState] = useState(undefined); // undefined — ще читаємо, null — вимкнено
+  const [calBusy, setCalBusy] = useState(false);
+  const [calRevokeOpen, setCalRevokeOpen] = useState(false);
+  useEffect(() => { getCalToken(user.uid).then(setCalTokenState).catch(() => setCalTokenState(null)); }, [user.uid]);
+  const calFeed = calToken ? calendarFeedUrl(getCurrentIid(), user.uid, calToken) : "";
+  const isApple = typeof navigator !== "undefined" && /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
+  const enableCalendar = async () => {
+    if (DEMO) { showToast("У демо-режимі недоступно"); return; }
+    setCalBusy(true);
+    try {
+      const tok = newCalToken();
+      await setCalToken(user.uid, tok);
+      setCalTokenState(tok);
+      // iPhone/Mac одразу питають «Підписатись?»; на Android — кнопка Google нижче
+      if (isApple) window.location.href = webcalUrl(calendarFeedUrl(getCurrentIid(), user.uid, tok));
+    } catch {
+      showToast("Не вдалося увімкнути синхронізацію. Спробуйте пізніше");
+    } finally {
+      setCalBusy(false);
+    }
+  };
+  const revokeCalendar = async () => {
+    setCalRevokeOpen(false);
+    try { await setCalToken(user.uid, null); setCalTokenState(null); showToast("Посилання відкликано"); }
+    catch { showToast("Не вдалося відкликати посилання. Спробуйте пізніше"); }
+  };
   const handleLogout = async () => {
     setLogoutOpen(false);
     skipAutoPasskeyOnce();
@@ -300,6 +330,36 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
       </div>
 
       <div className="profile-section">
+        <div className="fg-label">Календар</div>
+        <Hint>
+          Ваші записи самі з'являтимуться в календарі телефону: нові, перенесені й скасовані оновлюються автоматично.
+        </Hint>
+        {!calToken ? (
+          <button className="edit-save" onClick={enableCalendar} disabled={calBusy || calToken === undefined}>
+            <MetalIcon name="calendar" size={20}/>Синхронізувати з календарем
+          </button>
+        ) : (
+          <div className="fg-grid-2 pf-invite">
+            <button className="edit-save" onClick={() => { window.location.href = webcalUrl(calFeed); }}>
+              <MetalIcon name="apple" size={20}/>iPhone / Mac
+            </button>
+            <button className="edit-save" onClick={() => window.open(googleSubscribeUrl(calFeed), "_blank", "noopener")}>
+              <MetalIcon name="calendar" size={20}/>Google Календар
+            </button>
+            <button
+              className="edit-cancel"
+              onClick={() => navigator.clipboard.writeText(calFeed).then(() => showToast("Посилання скопійовано!")).catch(() => showToast("Скопіюйте: " + calFeed))}
+            >
+              <MetalIcon name="copy" size={20}/>Копіювати
+            </button>
+            <button className="edit-cancel" onClick={() => setCalRevokeOpen(true)}>
+              <MetalIcon name="trash" size={20}/>Відкликати
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="profile-section">
         <div className="fg-label">Мова</div>
         <LangSwitch style={{ width: "100%" }} />
       </div>
@@ -350,6 +410,11 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
           onDone={(dataUrl) => { setCropFile(null); savePhoto(dataUrl); }}
         />
       )}
+      <ConfirmDialog
+        open={calRevokeOpen} title="Відкликати посилання на календар?" confirmLabel="Відкликати" danger
+        text="Календар, підписаний за цим посиланням, перестане оновлюватись. Нове посилання можна створити будь-коли."
+        onConfirm={revokeCalendar} onCancel={() => setCalRevokeOpen(false)}
+      />
       <ConfirmDialog open={logoutOpen} title="Вийти з акаунту?" confirmLabel="Вийти" danger onConfirm={handleLogout} onCancel={() => setLogoutOpen(false)} />
       {ToastEl}
     </div>

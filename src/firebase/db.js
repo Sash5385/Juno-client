@@ -161,6 +161,15 @@ export async function saveUserProfile(uid, profile) {
   })
 }
 
+// Секрет посилання-підписки на календар (серверна функція calendarFeed віддає за ним .ics). null — посилання відкликано.
+export async function getCalToken(uid) {
+  const snap = await get(iRef(`users/${uid}/calToken`))
+  return snap.exists() ? snap.val() : null
+}
+export async function setCalToken(uid, token) {
+  await set(iRef(`users/${uid}/calToken`), token || null)
+}
+
 export async function updateUserProfile(uid, patch) {
   await update(iRef(`users/${uid}/profile`), patch)
 }

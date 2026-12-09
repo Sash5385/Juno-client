@@ -49,3 +49,17 @@ export function downloadICS(booking) {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+// ─── Підписка на календар ─────────────────────────────────────────
+// Календар телефону сам перечитує посилання, тож нові/перенесені/скасовані записи оновлюються автоматично.
+const FEED = 'https://europe-west1-juno-booking.cloudfunctions.net/calendarFeed'
+
+// Новий секрет: 32 випадкові байти → base64url (43 символи)
+export function newCalToken() {
+  const b = crypto.getRandomValues(new Uint8Array(32))
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+export const calendarFeedUrl = (iid, uid, token) => `${FEED}?i=${encodeURIComponent(iid)}&u=${encodeURIComponent(uid)}&t=${token}`
+// webcal:// — iPhone/Mac одразу пропонують «Підписатись»; Google Календар підписується за cid
+export const webcalUrl = (url) => url.replace(/^https:/, 'webcal:')
+export const googleSubscribeUrl = (url) => `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl(url))}`
