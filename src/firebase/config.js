@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
-import { getDatabase, goOffline } from 'firebase/database'
+import { getAuth, connectAuthEmulator } from 'firebase/auth'
+import { getDatabase, goOffline, connectDatabaseEmulator } from 'firebase/database'
 import { DEMO, DEMO_USER } from '../demo/demoMode'
 
 // Беремо з .env (Vite автоматично підставляє import.meta.env.VITE_*)
@@ -44,6 +44,11 @@ const demoAuth = {
 export const auth = DEMO ? demoAuth : getAuth(app)
 export const db = getDatabase(app)
 if (DEMO) goOffline(db) // демо: жодних з'єднань зі справжньою базою
+// Лише для e2e-тестів (збірка з VITE_EMULATOR=1): локальні емулятори Firebase замість справжніх Auth/бази
+if (import.meta.env.VITE_EMULATOR === '1' && !DEMO) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectDatabaseEmulator(db, '127.0.0.1', 9000)
+}
 // App Check (захист бази/функцій від запитів не з нашого застосунку). Ключ reCAPTCHA v3 — публічний
 // (Firebase Console → App Check → Web). Порожній ключ — App Check вимкнено, усе працює як раніше.
 const APPCHECK_KEY = import.meta.env.VITE_APPCHECK_KEY || "";

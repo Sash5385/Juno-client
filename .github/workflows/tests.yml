@@ -39,3 +39,45 @@ jobs:
           nohup npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:4173 > /dev/null && break; sleep 1; done
           node tests/smoke/smoke.mjs client http://localhost:4173
+
+  # Наскрізний тест запису клієнта на емуляторах Firebase (реальні правила бази). Тест, правила й run.sh — у репо адмінки.
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Sash5385/Juno
+          path: .e2e-admin
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .e2e-admin/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Firebase emulators
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-13
+
+      - name: Install
+        run: |
+          npm ci
+          cd .e2e-admin
+          npm ci
+          cd tests/smoke
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: E2E on emulators (client booking, master onboarding)
+        run: CLIENT_DIR=$PWD bash .e2e-admin/tests/e2e/run.sh
