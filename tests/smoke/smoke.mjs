@@ -74,16 +74,16 @@ if (kind === "client") {
     } else console.log("skip «Зайняті» (no busy slots on first day)");
   }
 
-  // (4) Записи: «Додати в календар» → Google Calendar
+  // (4) Записи: одна кнопка «Синхронізувати з календарем» (замість Google/Apple на кожній картці) → Профіль, розділ «Календар»
   await nav("Записи").click();
   await page.waitForTimeout(700);
-  const add = page.locator("button.cal-add-btn", { hasText: "Додати в календар" });
-  const nAdd = await add.count();
-  check("bookings: «Додати в календар» shown", nAdd > 0);
-  if (nAdd > 0) {
-    await add.first().click();
-    await page.waitForTimeout(300);
-    check("bookings: click reveals Google Calendar", (await page.locator("a.cal-add-btn", { hasText: "Google Calendar" }).count()) > 0);
+  const sync = page.locator("button.cal-add-btn", { hasText: "Синхронізувати з календарем" });
+  check("bookings: «Синхронізувати з календарем» shown once", (await sync.count()) === 1);
+  check("bookings: no per-card Google/Apple buttons", (await page.locator(".cal-add-btn", { hasText: /Google Calendar|Apple Calendar|Додати в календар/ }).count()) === 0);
+  if (await sync.count()) {
+    await sync.first().click();
+    await page.waitForTimeout(1500);
+    check("bookings: sync opens Профіль → Календар", /\/cabinet\/profile/.test(page.url()) && (await page.locator("#pf-calendar").isVisible()));
   }
 }
 
