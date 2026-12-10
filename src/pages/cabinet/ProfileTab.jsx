@@ -219,7 +219,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
             <input
               className="edit-input"
               type="text"
-              value={form.name}
+              value={form.name} maxLength={80}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             />
 

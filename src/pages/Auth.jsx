@@ -709,12 +709,12 @@ export default function Auth({ user, profile, onProfileSaved }) {
 
           <div className="field">
             <div className="field-label">Імʼя *</div>
-            <input className="text-input" type="text" placeholder="Олександр" value={name} onChange={e=>{setName(e.target.value);setSurveyNameError('')}} autoFocus/>
+            <input className="text-input" type="text" placeholder="Олександр" value={name} maxLength={40} onChange={e=>{setName(e.target.value);setSurveyNameError('')}} autoFocus/>
           </div>
 
           <div className="field">
             <div className="field-label">Прізвище *</div>
-            <input className="text-input" type="text" placeholder="Петренко" value={surname} onChange={e=>{setSurname(e.target.value);setSurveyNameError('')}}/>
+            <input className="text-input" type="text" placeholder="Петренко" value={surname} maxLength={39} onChange={e=>{setSurname(e.target.value);setSurveyNameError('')}}/>
           </div>
           {surveyNameError && <div className="auth-error">{surveyNameError}</div>}
 
