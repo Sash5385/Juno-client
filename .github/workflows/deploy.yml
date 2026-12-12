@@ -9,16 +9,35 @@ on:
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
+    secrets: inherit
 
   deploy:
     needs: tests
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Firebase auth (сервісний акаунт або старий токен)
+        # Пріоритет — секрет FIREBASE_SERVICE_ACCOUNT (JSON ключ сервісного акаунта з роллю
+        # Firebase Admin). Якщо його немає — працює як раніше через FIREBASE_TOKEN
+        # (firebase login:ci, застарілий спосіб). Ключ пишемо у тимчасовий файл раннера.
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ]; then
+            printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+            echo "FIREBASE_TOKEN=" >> "$GITHUB_ENV"
+            echo "Деплой через сервісний акаунт"
+          else
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT не задано — деплой через застарілий FIREBASE_TOKEN"
+          fi
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -28,7 +47,7 @@ jobs:
         run: npm run build
 
       - name: Deploy hosting to Firebase
-        run: npx firebase-tools deploy --only hosting --project juno-booking --token "${{ secrets.FIREBASE_TOKEN }}"
+        run: npx firebase-tools deploy --only hosting --project juno-booking
 
   build-android:
     runs-on: ubuntu-latest

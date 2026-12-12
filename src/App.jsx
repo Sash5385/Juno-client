@@ -152,52 +152,6 @@ function InstallPrompt({ active }) {
   )
 }
 
-function InstallBanner() {
-  const { deferredPrompt, installed } = useInstallPrompt()
-  const ios = isIOSDevice()
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem('pwa_install_offered') === '1')
-  const eligible = !Capacitor.isNativePlatform() && !installed && !dismissed && (deferredPrompt || ios)
-
-  useEffect(() => {
-    if (eligible) localStorage.setItem('pwa_install_offered', '1')
-  }, [eligible])
-
-  if (!eligible) return null
-
-  const handleInstall = async () => {
-    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice }
-    setDismissed(true)
-  }
-
-  return (
-    <div style={{
-      position:'fixed', left:12, right:12, bottom:'calc(env(safe-area-inset-bottom,0px) + 76px)', zIndex:200, maxWidth:460, marginInline:'auto',
-      background:'var(--surface)', border:'1px solid var(--border)', borderRadius:16, padding:'12px 14px',
-      boxShadow:'0 10px 30px rgba(0,0,0,0.4)',
-      display:'flex', alignItems:'center', gap:10,
-    }}>
-      <div style={{flexShrink:0}}><MetalIcon name="phone" size={28}/></div>
-      <div style={{flex:1, minWidth:0}}>
-        <div style={{fontSize:13, fontWeight:800, color:'var(--text)'}}>Встановіть застосунок</div>
-        <div style={{fontSize:11, color:'var(--dim)', marginTop:2}}>
-          {ios && !deferredPrompt ? 'Поділитися → «На екран Домівка»' : 'Швидкий доступ з головного екрана, без браузера'}
-        </div>
-      </div>
-      {deferredPrompt && (
-        <button onClick={handleInstall} style={{
-          padding:'8px 14px', borderRadius:10, border:'none', cursor:'pointer',
-          fontSize:12, fontWeight:800, color:'#fff', flexShrink:0,
-          background:'linear-gradient(145deg,var(--acc-hi),var(--accent))',
-        }}>Встановити</button>
-      )}
-      <button onClick={()=>setDismissed(true)} aria-label="Закрити" style={{
-        width:32, height:32, borderRadius:8, border:'none', cursor:'pointer', flexShrink:0,
-        background:'rgba(255,255,255,0.06)', color:'var(--dim)', fontSize:14,
-      }}>✕</button>
-    </div>
-  )
-}
-
 export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -441,8 +395,6 @@ export default function App() {
     <LicenseContext.Provider value={{ readOnly: licenseReadOnly }}>
     <>
     {user && profile && <Suspense fallback={null}><PasskeyOffer/></Suspense>}
-    {/* Банер встановлення — лише в кабінеті (вже є майстер і вхід): ярлик відкриватиметься одразу в його салоні */}
-    {user && profile && <InstallBanner/>}
     <Suspense fallback={<PageFallback/>}>
     <Routes>
       {/* Лендінг — тільки для не авторизованих */}

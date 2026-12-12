@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { getLang } from '../../i18n'
 import Hint from './Hint'
 import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
@@ -807,6 +808,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     if (dayDiff === 0) return `сьогодні о ${nextLesson.time}`
     if (dayDiff === 1) return `завтра о ${nextLesson.time}`
     const d = new Date(nextLesson._ts)
+    // Не українська мова: дата через Intl цілком (інакше DOM-переклад давав «15 грудня, Tue at 11:00»)
+    const loc = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' }[getLang()]
+    if (loc) { try { return `${d.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'long' })}, ${nextLesson.time}` } catch { /* нижче — український формат */ } }
     const DAY = ['нд','пн','вт','ср','чт','пт','сб']
     const MON = ['','січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня']
     return `${d.getDate()} ${MON[d.getMonth()+1]}, ${DAY[d.getDay()]} о ${nextLesson.time}`
