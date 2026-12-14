@@ -8,7 +8,9 @@ export function useLicense(iid) {
   const [license, setLicense] = useState(undefined);
   useEffect(() => {
     if (!iid) { setLicense(undefined); return; }
-    return onValue(iRef("license"), snap => setLicense(snap.val()), () => setLicense(null));
+    // license клієнт читати не може (правила), тому раніше тут завжди був null і запис ніколи не закривався.
+    // Сервер дзеркалить призупинення в публічний вузол plan (syncPlanMirror): { suspended: true }.
+    return onValue(iRef("plan"), snap => setLicense(snap.val()?.suspended === true ? { status: "suspended" } : null), () => setLicense(null));
   }, [iid]);
   return license;
 }

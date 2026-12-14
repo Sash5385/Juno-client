@@ -16,6 +16,8 @@ import CountrySelect from '../CountrySelect'
 import { MetalIcon } from '../MetalIcon'
 import { auth } from '../firebase/config'
 import { passkeysSupported, loginWithPasskey, passkeyErrorText, shouldAutoPasskey } from '../passkeys'
+import { subscribeTelegramBot } from '../firebase/telegram'
+import { startTelegramLogin, waitTelegramLogin, telegramLoginUrl, telegramLoginErrorText } from '../firebase/telegramLogin'
 import { hoursAcc } from '../utils/units.js'
 import { LEGAL_READY } from '../legal.js'
 
@@ -92,8 +94,8 @@ export default function Auth({ user, profile, onProfileSaved }) {
   const [captchaSolved, setCaptchaSolved] = useState(false)
   const [resendCaptchaNeeded, setResendCaptchaNeeded] = useState(false)
 
-  // auth mode toggle: 'sms' | 'email-login' | 'email-register'
-  const [authMode, setAuthMode] = useState('sms')
+  // auth mode: 'email-login' | 'email-register' | 'sms' (SMS — запасний спосіб, за посиланням під формою)
+  const [authMode, setAuthMode] = useState('email-login')
 
   // google
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -308,6 +310,43 @@ export default function Auth({ user, profile, onProfileSaved }) {
   // Face ID увімкнено на цьому пристрої: одразу пропонуємо при відкритті екрана входу (відмова — тиха)
   useEffect(() => { if (!user && shouldAutoPasskey()) handlePasskeySignIn() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ─── TELEGRAM ────────────────────────────────────────
+  // Кнопка є, лише коли бот налаштований (tg_bot/username). Відкриваємо бота, клієнт підтверджує вхід кнопкою
+  // в чаті, а екран тим часом опитує сервер і входить за отриманим токеном.
+  const [tgBot, setTgBot] = useState(null)
+  useEffect(() => subscribeTelegramBot(setTgBot), [])
+  const [tgLoading, setTgLoading] = useState(false)
+  const [tgWait, setTgWait] = useState(null) // { bot, code } — чекаємо підтвердження в боті
+  const [tgError, setTgError] = useState('')
+  const tgRun = useRef(0)
+  useEffect(() => () => { tgRun.current++ }, [])
+  const openTelegram = (w) => window.open(telegramLoginUrl(w.bot, w.code), '_blank', 'noopener')
+  const handleTelegramSignIn = async () => {
+    setTgError('')
+    setTgLoading(true)
+    const run = ++tgRun.current
+    const stale = () => run !== tgRun.current
+    try {
+      const w = await startTelegramLogin()
+      if (stale()) return
+      setTgWait(w)
+      setTgLoading(false)
+      const { name: tgName } = await waitTelegramLogin(w.code, stale)
+      if (tgName) {
+        const [first, ...rest] = tgName.trim().split(/\s+/)
+        setName(v => v || first || '')
+        setSurname(v => v || rest.join(' '))
+      }
+      await completeGoogleSignIn(auth.currentUser)
+    } catch (e) {
+      console.error(e)
+      if (!stale()) setTgError(telegramLoginErrorText(e))
+    } finally {
+      if (!stale()) { setTgLoading(false); setTgWait(null) }
+    }
+  }
+  const cancelTelegram = () => { tgRun.current++; setTgWait(null); setTgLoading(false) }
+
   const handleGoogleSignIn = async () => {
     setGoogleError('')
     setGoogleLoading(true)
@@ -468,19 +507,6 @@ export default function Auth({ user, profile, onProfileSaved }) {
             <div className="auth-logo-name">Juno</div>
           </div>
 
-          {/* Вкладки */}
-          <div className="auth-seg">
-            {[
-              {id:'sms', label:<><MetalIcon name="phone" size={18}/>SMS</>},
-              {id:'email-login', label:<><MetalIcon name="mail" size={18}/>Email</>},
-            ].map(tab => {
-              const isActive = tab.id === 'sms' ? authMode === 'sms' : (authMode === 'email-login' || authMode === 'email-register')
-              return (
-                <button key={tab.id} className={isActive ? 'on' : ''} onClick={()=>{setAuthMode(tab.id);setPhoneError('')}}>{tab.label}</button>
-              )
-            })}
-          </div>
-
           {/* Face ID / відбиток */}
           {passkeysSupported() && !inAppBrowser && (
             <div className="auth-step">
@@ -503,7 +529,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
           {iosStandalone && (
             <div className="auth-note">
               <b>Вхід через Google недоступний у встановленому застосунку на iPhone</b> (обмеження iOS).
-              Увійдіть через <b>Email</b> або <b>SMS</b>. Якщо акаунт створено через Google — на вкладці Email натисніть
+              Увійдіть через <b>Email</b> або <b>SMS</b>. Якщо акаунт створено через Google — у вході через Email натисніть
               «Забули пароль?», і ви зможете задати пароль для цієї ж пошти.
             </div>
           )}
@@ -527,9 +553,32 @@ export default function Auth({ user, profile, onProfileSaved }) {
                 </>)}
               </button>
               {googleError && <div className="auth-error">{googleError}</div>}
-              <div className="auth-or">або</div>
             </div>
           )}
+          {/* Telegram */}
+          {tgBot && (
+            <div className="auth-step">
+              {tgWait ? (<>
+                <button className="fg-btn fg-btn--primary" onClick={() => openTelegram(tgWait)}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#29A9EB"/><path fill="#fff" d="M5.4 11.8l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.9z"/></svg>
+                  Відкрити Telegram
+                </button>
+                <p className="auth-sub">У боті натисніть кнопку входу в Juno. Чекаємо на підтвердження…</p>
+                <button className="auth-link auth-link--dim" onClick={cancelTelegram}>Скасувати</button>
+              </>) : (
+                <button className="fg-btn" onClick={handleTelegramSignIn} disabled={tgLoading}>
+                  {tgLoading ? (
+                    <span className="fg-muted">Завантаження...</span>
+                  ) : (<>
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#29A9EB"/><path fill="#fff" d="M5.4 11.8l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.9z"/></svg>
+                    Увійти через Telegram
+                  </>)}
+                </button>
+              )}
+              {tgError && <div className="auth-error">{tgError}</div>}
+            </div>
+          )}
+          {((!inAppBrowser && !iosStandalone) || tgBot) && <div className="auth-or">або</div>}
 
           {authMode === 'sms' ? (<>
             <h1 className="auth-h1">Введіть свій <span className="acc">телефон</span></h1>
@@ -645,6 +694,14 @@ export default function Auth({ user, profile, onProfileSaved }) {
               <button className="auth-link" onClick={()=>{setAuthMode('email-login');setPhoneError('')}}>Увійти</button>
             </p>
           </>)}
+          {/* SMS — запасний спосіб входу */}
+          {!resetMode && (
+            <p className="auth-foot">
+              {authMode === 'sms'
+                ? <button className="auth-link" onClick={()=>{setAuthMode('email-login');setPhoneError('')}}>← Увійти через Email</button>
+                : <button className="auth-link auth-link--dim" onClick={()=>{setAuthMode('sms');setPhoneError('')}}>Увійти через SMS</button>}
+            </p>
+          )}
           <div className="auth-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
         </div>
       )}

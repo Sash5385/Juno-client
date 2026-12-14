@@ -20,6 +20,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import "./ProfileTab.css";
 import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
+import { usePlanFeature } from '../../hooks/usePlanFeature'
 
 export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const { uiScale, setUiScale } = useTheme();
@@ -133,6 +134,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
 
   // Підписка на календар: календар телефону сам підтягує записи за секретним посиланням (серверна функція calendarFeed)
   const [calToken, setCalTokenState] = useState(undefined); // undefined — ще читаємо, null — вимкнено
+  const calOk = usePlanFeature("clientCalendar") === true; // календар для клієнтів — у тарифі Про (або пробний період)
   const [calBusy, setCalBusy] = useState(false);
   const [calRevokeOpen, setCalRevokeOpen] = useState(false);
   useEffect(() => { getCalToken(user.uid).then(setCalTokenState).catch(() => setCalTokenState(null)); }, [user.uid]);
@@ -335,7 +337,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         )}
       </div>
 
-      <div className="profile-section" id="pf-calendar">
+      {calOk && <div className="profile-section" id="pf-calendar">
         <div className="fg-label">Календар</div>
         <Hint>
           Ваші записи самі з'являтимуться в календарі телефону: нові, перенесені й скасовані оновлюються автоматично.
@@ -363,7 +365,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
             </button>
           </div>
         )}
-      </div>
+      </div>}
 
       <div className="profile-section">
         <div className="fg-label">Мова</div>

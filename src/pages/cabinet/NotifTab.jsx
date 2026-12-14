@@ -3,6 +3,7 @@ import { MetalIcon } from '../../MetalIcon'
 import { subscribeNotifications, clearNotification, clearAllNotifications } from '../../firebase/db'
 import { subscribeTelegramBot, subscribeTelegramLink, newTelegramCode, saveTelegramCode, unlinkTelegram } from '../../firebase/telegram'
 import { DEMO } from '../../demo/demoMode'
+import { usePlanFeature } from '../../hooks/usePlanFeature'
 import ConfirmDialog from './ConfirmDialog'
 import './NotifTab.css'
 
@@ -39,14 +40,15 @@ const TYPE_META = {
   system:              { icon: 'bell', label: 'Системне',     accent: 'dim'   },
 }
 
-// Картка «Нагадування в Telegram»: бот не налаштований (немає tg_bot/username) або демо — не показуємо
+// Картка «Нагадування в Telegram»: бот не налаштований (немає tg_bot/username), тариф майстра без бота або демо — не показуємо
 function TelegramCard({ uid }) {
   const [bot, setBot] = useState(null)
   const [link, setLink] = useState(null)
   const [code, setCode] = useState(newTelegramCode)
   useEffect(() => (DEMO ? undefined : subscribeTelegramBot(setBot)), [])
   useEffect(() => (DEMO || !uid ? undefined : subscribeTelegramLink(uid, setLink)), [uid])
-  if (DEMO || !bot || !uid) return null
+  const tgOk = usePlanFeature('tgbot')
+  if (DEMO || !bot || !uid || tgOk !== true) return null
   if (link?.chatId) return (
     <div className="notif-card notif-accent-green notif-tg">
       <div className="notif-left"><MetalIcon name="check" size={38} square color={ACC_COLOR.green}/></div>

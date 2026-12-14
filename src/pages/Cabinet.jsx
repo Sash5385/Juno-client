@@ -10,6 +10,7 @@ import { subscribeQueueOffers, claimQueueOffer, declineQueueOffer, subscribeDire
 import BookTab from './cabinet/BookTab'
 import BookingPaused from './cabinet/BookingPaused'
 import { LicenseContext } from '../hooks/useLicense'
+import { usePlanFeature } from '../hooks/usePlanFeature'
 const BookingsTab = lazy(() => import('./cabinet/BookingsTab'))
 const ProgressTab = lazy(() => import('./cabinet/ProgressTab'))
 const ProfileTab = lazy(() => import('./cabinet/ProfileTab'))
@@ -41,6 +42,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
   const { showToast, ToastEl } = useToast()
   const loc = useLocation()
   const nav = useNavigate()
+  const calOk = usePlanFeature('clientCalendar') === true
   const bookingsData = useBookings(user?.uid, profile)
 
   // Визначаємо активну вкладку з URL
@@ -240,7 +242,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
         <div className={`fade-up cab-page${displayedTab === 'chat' ? ' cab-page--chat' : ''}`} key={displayedTab}>
           <Suspense fallback={<div className="cab-loading"><div className="spinner"/></div>}>
           {displayedTab === 'book' && (licenseReadOnly ? <BookingPaused /> : <BookTab user={user} profile={profile} bookingsData={bookingsData} notifParams={notifParams} onOpenBookings={() => switchTab('bookings')} />)}
-          {displayedTab === 'bookings' && <BookingsTab user={user} profile={profile} bookingsData={bookingsData} onOpenCalendar={() => nav('/cabinet/profile#calendar')} />}
+          {displayedTab === 'bookings' && <BookingsTab user={user} profile={profile} bookingsData={bookingsData} onOpenCalendar={calOk ? () => nav('/cabinet/profile#calendar') : undefined} />}
           {displayedTab === 'progress' && <ProgressTab user={user} profile={profile} bookingsData={bookingsData} />}
           {displayedTab === 'queue' && <QueueTab user={user} profile={profile} />}
           {displayedTab === 'chat' && <ChatTab user={user} profile={profile} threads={chatThreads} unreadSalon={unreadSalon} />}
