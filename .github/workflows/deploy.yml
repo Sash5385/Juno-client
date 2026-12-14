@@ -73,6 +73,7 @@ jobs:
         with:
           name: drivepad-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
 
       - name: Build signed release AAB (Google Play)
         if: env.HAS_KEYSTORE == 'true'
@@ -96,6 +97,7 @@ jobs:
         with:
           name: juno-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
 
   # Після успішного деплою просимо репо aldemi перезібрати сайт aldemi.com.ua (/junoadmin, /junoclient).
   # Потрібен секрет ALDEMI_DISPATCH_TOKEN (fine-grained PAT на Sash5385/aldemi, Contents: Read and write);
