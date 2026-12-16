@@ -18,9 +18,9 @@ import { MetalIcon } from '../../MetalIcon'
 import PhotoViewer from './PhotoViewer'
 import { durText, durClock, minutesText, minutesAcc } from '../../utils/units.js'
 
+// Майстер ще не створив послуг — одна нейтральна «Запис» на годину (без кроку вибору послуги)
 const FALLBACK_SERVICES = [
-  { id:'sv1', name:'Стандарт', type:'school',  duration:60, price:0, colorId:'blue'   },
-  { id:'sv2', name:'Індивідуальний', type:'private', duration:60, price:0, colorId:'purple' },
+  { id:'sv-default', name:'Запис', type:'private', duration:60, price:0, colorId:'blue' },
 ]
 
 // Кольори послуг (colorId з «Послуг» адмінки)
