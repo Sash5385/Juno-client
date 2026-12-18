@@ -824,6 +824,61 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     )
   }
 
+  // Блок «Дата»: на ПК — у правій колонці поруч із послугами (якщо є вибір послуги), інакше — ліворуч
+  const dateBlock = (
+    <>
+        <div className="fg-label cab-sec-title">{showSvcStep ? '2. Дата' : '1. Дата'}</div>
+        <div className="cal-card" onTouchStart={handleCalTouchStart} onTouchEnd={handleCalTouchEnd}>
+          <div className="cal-head">
+            <button className="cal-nav-btn" aria-label="Попередній місяць" onClick={prevMonth}>‹</button>
+            <div className="cal-month">
+              {getMonthName(viewMonth.getMonth())}
+              <span style={{color:'var(--faint)', fontWeight:'var(--fw-semi)', marginLeft:5}}>{viewMonth.getFullYear()}</span>
+            </div>
+            <button className="cal-nav-btn" aria-label="Наступний місяць" onClick={nextMonth}>›</button>
+          </div>
+          <div className="cal-weekdays">
+            {['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(d => <div key={d} className="cal-wd">{d}</div>)}
+          </div>
+          <div
+            key={`${viewMonth.getFullYear()}-${viewMonth.getMonth()}`}
+            className={`cal-days ${calSlideDir === 1 ? 'cal-days-spring-next' : calSlideDir === -1 ? 'cal-days-spring-prev' : ''}`}
+          >
+            {days.map((d, i) => {
+              if (!d) return <div key={i} className="cal-day empty"></div>
+              // Приватні й автошкільні клієнти мають окремі горизонти видимості календаря
+              // (Налаштування → Обмеження). Клієнт зі «Стандартом» — за schoolCalendarOpenDays.
+              const maxDays = canPrivate
+                ? (adminSettings.calendarOpenDays ?? 30)
+                : (adminSettings.schoolCalendarOpenDays ?? 14)
+              const maxDate = new Date(today); maxDate.setDate(maxDate.getDate() + maxDays)
+              const disabled = isPast(d) || d > maxDate
+              const isToday = isSameDay(d, today)
+              const selected = selectedDate && isSameDay(d, selectedDate)
+              const dateStr = formatDateYMD(d)
+              const avail = monthAvail[dateStr]      // undefined=loading, null=empty, 'free'/'partial'/'full'
+              const dayClass = disabled ? '' :
+                avail === undefined ? 'has-slots' :  // loading - show neutral
+                avail ? `day-${avail}` : ''          // loaded: colored or plain
+              return (
+                <button
+                  key={i}
+                  className={`cal-day ${disabled ? 'disabled' : ''} ${isToday ? 'today' : ''} ${selected ? 'selected' : ''} ${dayClass}`}
+                  onClick={() => { if (!disabled) { setLoading(true); setSelectedDate(d) } }}
+                  disabled={disabled}
+                  aria-pressed={!!selected}
+                  aria-label={`${d.getDate()} ${getMonthGen(d.getMonth())}: ${disabled ? 'недоступно' : avail === 'free' ? 'вільно' : avail === 'partial' ? 'мало вільних' : avail === 'full' ? 'зайнято' : avail === null ? 'немає записів' : 'завантаження'}`}
+                >
+                  {d.getDate()}
+                </button>
+              )
+            })}
+          </div>
+          <CalLegend />
+        </div>
+    </>
+  )
+
   return (
     <div className="book-tab">
       {ToastEl}
@@ -973,59 +1028,12 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         </>
       )}
 
-      {/* 2. ДАТА */}
-      <div className="fg-label cab-sec-title">{showSvcStep ? '2. Дата' : '1. Дата'}</div>
-      <div className="cal-card" onTouchStart={handleCalTouchStart} onTouchEnd={handleCalTouchEnd}>
-        <div className="cal-head">
-          <button className="cal-nav-btn" aria-label="Попередній місяць" onClick={prevMonth}>‹</button>
-          <div className="cal-month">
-            {getMonthName(viewMonth.getMonth())}
-            <span style={{color:'var(--faint)', fontWeight:'var(--fw-semi)', marginLeft:5}}>{viewMonth.getFullYear()}</span>
-          </div>
-          <button className="cal-nav-btn" aria-label="Наступний місяць" onClick={nextMonth}>›</button>
-        </div>
-        <div className="cal-weekdays">
-          {['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(d => <div key={d} className="cal-wd">{d}</div>)}
-        </div>
-        <div
-          key={`${viewMonth.getFullYear()}-${viewMonth.getMonth()}`}
-          className={`cal-days ${calSlideDir === 1 ? 'cal-days-spring-next' : calSlideDir === -1 ? 'cal-days-spring-prev' : ''}`}
-        >
-          {days.map((d, i) => {
-            if (!d) return <div key={i} className="cal-day empty"></div>
-            // Приватні й автошкільні клієнти мають окремі горизонти видимості календаря
-            // (Налаштування → Обмеження). Клієнт зі «Стандартом» — за schoolCalendarOpenDays.
-            const maxDays = canPrivate
-              ? (adminSettings.calendarOpenDays ?? 30)
-              : (adminSettings.schoolCalendarOpenDays ?? 14)
-            const maxDate = new Date(today); maxDate.setDate(maxDate.getDate() + maxDays)
-            const disabled = isPast(d) || d > maxDate
-            const isToday = isSameDay(d, today)
-            const selected = selectedDate && isSameDay(d, selectedDate)
-            const dateStr = formatDateYMD(d)
-            const avail = monthAvail[dateStr]      // undefined=loading, null=empty, 'free'/'partial'/'full'
-            const dayClass = disabled ? '' :
-              avail === undefined ? 'has-slots' :  // loading - show neutral
-              avail ? `day-${avail}` : ''          // loaded: colored or plain
-            return (
-              <button
-                key={i}
-                className={`cal-day ${disabled ? 'disabled' : ''} ${isToday ? 'today' : ''} ${selected ? 'selected' : ''} ${dayClass}`}
-                onClick={() => { if (!disabled) { setLoading(true); setSelectedDate(d) } }}
-                disabled={disabled}
-                aria-pressed={!!selected}
-                aria-label={`${d.getDate()} ${getMonthGen(d.getMonth())}: ${disabled ? 'недоступно' : avail === 'free' ? 'вільно' : avail === 'partial' ? 'мало вільних' : avail === 'full' ? 'зайнято' : avail === null ? 'немає записів' : 'завантаження'}`}
-              >
-                {d.getDate()}
-              </button>
-            )
-          })}
-        </div>
-        <CalLegend />
-      </div>
+      {!showSvcStep && dateBlock}
+
 
       </div>
       <div className="book-col">
+      {showSvcStep && dateBlock}
       {/* 3. ЧАС */}
       {selectedDate && (
         <>

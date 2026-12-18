@@ -38,7 +38,7 @@
 }
 @media (min-width: 900px) {
   .cabinet-page { max-width: 1080px; }
-  .botnav { position: fixed; left: 50%; right: auto; width: min(720px, 100%); transform: translateX(-50%); }
+  .cabinet-page > .botnav { position: fixed; left: 50%; right: auto; width: min(720px, 100%); transform: translateX(-50%); }
   .cab-page { max-width: 860px; }
   .cab-page:has(.book-tab) { max-width: 1040px; }
 }

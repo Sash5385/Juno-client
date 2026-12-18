@@ -5,7 +5,7 @@ export default function LangButton({ className = '' }) {
   const cur = getLang()
   return (
     <span className={className} data-no-i18n style={{ position: 'relative', fontSize: 13, fontWeight: 700, letterSpacing: '.3px' }}>
-      {cur.toUpperCase()}
+      {cur === 'uk' ? 'UA' : cur.toUpperCase()}
       <select
         aria-label="Language"
         value={cur}
