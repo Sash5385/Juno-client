@@ -1,4 +1,4 @@
-import LangSwitch from "../i18n/LangSwitch";
+import LangButton from "../i18n/LangButton";
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { sendSmsCode, verifySmsCode, resetRecaptcha, getSmsErrorMessage, renderRecaptcha, isIOSDevice, isInAppBrowser } from '../firebase/auth'
@@ -487,6 +487,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
             ))}
           </div>
           <div className="pub-bar-r">
+            <LangButton className="pub-ico" />
             <button className="pub-ico" onClick={() => window.location.reload()} aria-label="Оновити">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="23 4 23 10 17 10"/>
@@ -702,7 +703,6 @@ export default function Auth({ user, profile, onProfileSaved }) {
                 : <button className="auth-link auth-link--dim" onClick={()=>{setAuthMode('sms');setPhoneError('')}}>Увійти через SMS</button>}
             </p>
           )}
-          <div className="auth-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
         </div>
       )}
 
