@@ -87,4 +87,10 @@
   .profile-tab { display: block; columns: 2; column-gap: var(--sp-4); }
   .profile-tab > * { break-inside: avoid; margin-bottom: var(--sp-4); }
   .profile-tab > .profile-banner, .profile-tab > .cab-note { column-span: all; }
+  /* банер — компактний рядок: фото ліворуч, ім'я і телефон праворуч */
+  .profile-banner { display: grid; grid-template-columns: auto 1fr; column-gap: var(--sp-4); row-gap: 2px; justify-items: start; align-content: center; text-align: left; padding: var(--sp-4) var(--sp-5, 20px); }
+  .profile-banner > .profile-avatar { grid-row: 1 / span 3; margin: 0; order: 0; }
+  .profile-banner > .profile-name { order: 1; }
+  .profile-banner > .profile-phone { order: 2; }
+  .profile-banner > .profile-photo-del { order: 3; padding-left: 0; }
 }

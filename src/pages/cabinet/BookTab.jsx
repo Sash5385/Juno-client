@@ -856,10 +856,11 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               const isToday = isSameDay(d, today)
               const selected = selectedDate && isSameDay(d, selectedDate)
               const dateStr = formatDateYMD(d)
+              const availLoaded = Object.keys(monthAvail).length > 0
               const avail = monthAvail[dateStr]      // undefined=loading, null=empty, 'free'/'partial'/'full'
               const dayClass = disabled ? '' :
-                avail === undefined ? 'has-slots' :  // loading - show neutral
-                avail ? `day-${avail}` : ''          // loaded: colored or plain
+                avail === undefined ? (availLoaded ? 'day-none' : 'has-slots') :  // завантаження — нейтрально; день відсутній у завантаженому місяці — без слотів
+                avail ? `day-${avail}` : 'day-none'  // немає слотів (вихідний) — приглушено
               return (
                 <button
                   key={i}

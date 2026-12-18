@@ -110,6 +110,7 @@
 .cal-day.today:not(.selected) { color: var(--gold); font-weight: var(--fw-bold); }
 .cal-day.today:not(.selected)::before { content: ''; position: absolute; inset: 1px; border-radius: var(--r-sm); border: 1.5px solid var(--gold); opacity: .7; pointer-events: none; }
 .cal-day.disabled { color: var(--faint); cursor: not-allowed; opacity: .55; }
+.cal-day.day-none:not(.selected) { color: var(--faint); font-weight: var(--fw-reg); opacity: .55; }
 .cal-day.disabled.day-full { opacity: 1; }
 
 /* ── Час: рівна сітка 3 колонки ── */

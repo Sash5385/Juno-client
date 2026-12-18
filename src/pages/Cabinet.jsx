@@ -28,7 +28,7 @@ import { minutesText } from '../utils/units.js'
 const TAB_COMPONENT_KEYS = ['book', 'bookings', 'progress', 'queue', 'chat', 'notifications', 'profile']
 
 const TITLES = {
-  book: 'Записатись',
+  book: 'Запис',
   bookings: 'Мої записи',
   progress: 'Прогрес',
   queue: 'Черга',

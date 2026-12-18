@@ -44,6 +44,8 @@
 /* Введення */
 .chat-input-area { flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--glass-bd); }
 .chat-quick { display: flex; gap: var(--sp-2); overflow-x: auto; scrollbar-width: none; }
+/* підказка, що рядок гортається: правий край згасає (на широких екранах усе вміщається — без маски) */
+@media (max-width: 599px) { .chat-quick { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; } }
 .chat-quick-btn { flex-shrink: 0; min-height: 36px; padding: 0 var(--sp-3); border-radius: var(--r-pill); border: 1px solid var(--glass-bd); background: var(--glass); color: var(--text); font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-reg); white-space: nowrap; cursor: pointer; }
 .chat-edit-bar { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-sm); color: var(--dim); }
 .chat-edit-t { display: inline-flex; align-items: center; gap: var(--sp-2); }
