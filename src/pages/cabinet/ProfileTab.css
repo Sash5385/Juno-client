@@ -80,3 +80,11 @@
 .pf-del { border-color: color-mix(in srgb, var(--fg-full) 40%, transparent); }
 .pf-version { display: block; width: 100%; background: none; border: 0; text-align: center; padding: var(--sp-2) 0; color: var(--faint); font-size: var(--fs-sm); font-weight: var(--fw-semi); cursor: pointer; font-family: inherit; }
 .pf-invite > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ПК: профіль у дві колонки (банер і знижка — на всю ширину) */
+@media (min-width: 900px) {
+  .cab-page:has(.profile-tab) { max-width: 1040px; }
+  .profile-tab { display: block; columns: 2; column-gap: var(--sp-4); }
+  .profile-tab > * { break-inside: avoid; margin-bottom: var(--sp-4); }
+  .profile-tab > .profile-banner, .profile-tab > .cab-note { column-span: all; }
+}
