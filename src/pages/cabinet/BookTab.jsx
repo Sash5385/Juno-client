@@ -1143,20 +1143,23 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                   </button>
                 ) : null
               })()}
-              <div className="slot-legend">
-                <div className="leg-item"><div className="leg-dot free"></div> Вільно</div>
-                <div className="leg-item"><div className="leg-dot taken"></div> Зайнято</div>
-                <div className="leg-item">
-                  <MetalIcon name="user" size={12} color="#f7c948"/>
-                  в черзі
+              {/* легенда слотів потрібна лише коли видно зайняті (інакше всі слоти вільні) */}
+              {showTaken && (
+                <div className="slot-legend">
+                  <div className="leg-item"><div className="leg-dot free"></div> Вільно</div>
+                  <div className="leg-item"><div className="leg-dot taken"></div> Зайнято</div>
+                  <div className="leg-item">
+                    <MetalIcon name="user" size={12} color="#f7c948"/>
+                    в черзі
+                  </div>
                 </div>
-              </div>
-              <Hint>
-                Якщо ваш бажаний час зайнятий — ви можете стати на нього в чергу. Як тільки він звільниться, ви зможете записатися.
-              </Hint>
-              {baseDurationHours === 1 && (
+              )}
+              {/* одна підказка замість двох: про чергу — коли видно зайняті, про подвійний слот — для годинних послуг */}
+              {(showTaken || baseDurationHours === 1) && (
                 <Hint>
-                  Потрібно більше часу? Оберіть два сусідні вільні слоти — вони об'єднаються в один запис.
+                  {showTaken && 'Оберіть зайнятий час, щоб стати в чергу — повідомимо, коли звільниться.'}
+                  {showTaken && baseDurationHours === 1 && ' '}
+                  {baseDurationHours === 1 && 'Потрібно більше часу? Оберіть два сусідні слоти — вони об\'єднаються.'}
                 </Hint>
               )}
             </>
@@ -1262,7 +1265,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               })}
             </div>
             <div className="dialog-actions modal-footer" style={{marginTop:12}}>
-              <button className="dialog-btn secondary" onClick={() => setIntakeOpen(false)} disabled={intakeBusy}>Скасувати</button>
+              {intakeForm.fields.some(f => f.required)
+                ? <button className="dialog-btn secondary" onClick={() => setIntakeOpen(false)} disabled={intakeBusy}>Скасувати</button>
+                : <button className="dialog-btn secondary" onClick={() => { setIntakeOpen(false); handleBook(true) }} disabled={intakeBusy}>Пропустити</button>}
               <button className="dialog-btn primary" onClick={submitIntake} disabled={intakeBusy}>{intakeBusy ? '...' : 'Зберегти й записатись'}</button>
             </div>
           </div>
