@@ -22,7 +22,8 @@ async function call(body) {
 }
 
 // { code, bot }
-export const startTelegramLogin = () => call({ action: 'start' })
+// contact: true — гостьовий запис: бот просить поділитися номером, poll віддає його разом із токеном
+export const startTelegramLogin = (opts = {}) => call({ action: 'start', ...(opts.contact ? { contact: true } : {}) })
 export const telegramLoginUrl = (bot, code) => `https://t.me/${bot}?start=login_${code}`
 
 // Чекаємо підтвердження в боті й входимо. cancelled() — користувач скасував або пішов з екрана.
@@ -37,7 +38,7 @@ export async function waitTelegramLogin(code, cancelled) {
     if (cancelled()) throw fail('cancelled')
     if (j.token) {
       await signInWithCustomToken(auth, j.token)
-      return { name: j.name || '' }
+      return { name: j.name || '', phone: j.phone || '' }
     }
   }
   throw fail('expired')

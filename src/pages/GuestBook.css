@@ -1,0 +1,8 @@
+/* Гостьовий запис: вікно підтвердження номера */
+.guest-dialog { display: flex; flex-direction: column; gap: 10px; }
+.guest-dialog .dialog-sub { margin-bottom: 4px; }
+.guest-tg { display: flex; flex-direction: column; gap: 6px; }
+.guest-or { text-align: center; font-size: var(--fs-xs); color: var(--faint); text-transform: uppercase; letter-spacing: 1px; margin: 2px 0; }
+.guest-note { font-size: var(--fs-xs); color: var(--dim); text-align: center; line-height: 1.35; }
+.guest-err { font-size: var(--fs-sm); color: var(--fg-full-t, #f87171); text-align: center; font-weight: var(--fw-bold); }
+.guest-dialog .fg-input { font-size: 16px; }

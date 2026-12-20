@@ -10,7 +10,6 @@ import { cur as curSym } from '../currency'
 import { MetalIcon } from '../MetalIcon'
 import { durText } from '../utils/units.js'
 import { LEGAL_READY } from '../legal.js'
-import { saveRedirectAfterLogin } from '../utils/redirectAfterLogin'
 
 // Та сама палітра, що й у виборі кольору послуги в адмінці (colorId) —
 // бабл ціни на лендингу тонується в колір, обраний для послуги там.
@@ -129,12 +128,12 @@ export default function Landing({ user, profile }) {
   const goRegister = goAuth
   // Обраний на лендингу час: вкладка «Запис» відкриється з цим днем і часом (/cabinet?date=&time=);
   // без входу — спершу вхід, а після нього повернення саме сюди
+  // Без входу — гостьовий запис (/book): послуга й час одразу, номер підтверджується в кінці
+  const goBook = () => nav(user && profile ? '/cabinet' : '/book')
   const goBookSlot = (s) => {
-    if (!s) return goAuth()
+    if (!s) return goBook()
     const target = `?date=${s.date}&time=${s.time}`
-    if (user && profile) return nav('/cabinet' + target)
-    saveRedirectAfterLogin('/cabinet', target)
-    nav('/auth')
+    nav((user && profile ? '/cabinet' : '/book') + target)
   }
 
   return (
@@ -178,7 +177,7 @@ export default function Landing({ user, profile }) {
             </div>
           )}
           <h1 className="fg-title">Записи</h1>
-          <button className="fg-btn fg-btn--primary hero-cta" onClick={goAuth}><MetalIcon name="calendar" size={20}/>Записатись</button>
+          <button className="fg-btn fg-btn--primary hero-cta" onClick={goBook}><MetalIcon name="calendar" size={20}/>Записатись</button>
         </section>
 
         {/* INSTRUCTOR */}
@@ -366,7 +365,7 @@ export default function Landing({ user, profile }) {
 
         {/* FOOTER */}
         <div className="footer">
-          <button className="fg-btn fg-btn--primary footer-cta" onClick={goAuth}>{salonOn ? 'Записатись зараз' : <><MetalIcon name="user" size={20}/>Записатись зараз</>}</button>
+          <button className="fg-btn fg-btn--primary footer-cta" onClick={goBook}>{salonOn ? 'Записатись зараз' : <><MetalIcon name="user" size={20}/>Записатись зараз</>}</button>
           <div className="footer-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
           <div>© 2026 Juno.</div>
           {LEGAL_READY && <div style={{display:'flex',gap:14,justifyContent:'center',flexWrap:'wrap',fontSize:13}}>

@@ -3,6 +3,7 @@ import Hint from './Hint'
 import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
+import { prepayAmount, payDueAt, prepayOn, dueLabel } from '../../utils/prepay'
 import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid, getCalToken } from '../../firebase/db'
 import { getMonthGrid, getMonthName, getMonthGen, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
@@ -51,7 +52,7 @@ const formatDurShort = durText // «1 година 30 хвилин»; у вуз�
 // Діалоги виносимо в body: предок .fade-up лишає transform, і position:fixed рахувався б від нього, а не від екрана
 const Portal = ({ children }) => createPortal(children, document.body)
 
-export default function BookTab({ user, profile, bookingsData, notifParams, onOpenBookings }) {
+export default function BookTab({ user, profile, bookingsData, notifParams, onOpenBookings, guestAuth, onGuestDone }) {
   const { showToast, ToastEl } = useToast()
   // Підписка на календар уже ввімкнена → після запису не пропонуємо додати подію вручну (було б двічі)
   const [calSynced, setCalSynced] = useState(false)
@@ -448,8 +449,20 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     }
   }
 
-  const handleBook = async (intakeDone = false) => {
+  // Гість після запису — у кабінет («Мої записи»)
+  const closeSuccess = () => { setSuccessData(null); if (!user && onGuestDone) onGuestDone() }
+
+  const handleBook = async (intakeDone = false, who = null) => {
     if (!selectedDate || !selectedTime || !selectedService) return
+    // Гість (без входу): спершу підтвердження номера (Telegram або вручну) — далі звичайний запис
+    if (!user && !who) {
+      if (!guestAuth) return
+      const r = await guestAuth().catch(() => null)
+      if (r?.user) handleBook(true, r)
+      return
+    }
+    const me = who?.user || user
+    const meProfile = who?.profile || profile || {}
     // Анкета: до першого запису (або коли майстер додав нове обов'язкове питання)
     if (!intakeDone && intakeForm.enabled && intakeSaved !== undefined && intakeNeeded(intakeForm, intakeSaved)) {
       setIntakeAnswers(answersOf(intakeSaved))
@@ -494,7 +507,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         ? fixedPrice
         : lessonPrice(baseHours, surcharge))) + addonTot.price
       const currentSlot = slots[`slot${startTime.replace(':', '')}`]
-      const isOfferedToMe = !!currentSlot?.offeredTo?.[user?.uid]
+      const isOfferedToMe = !!currentSlot?.offeredTo?.[me?.uid]
       // Атомарно займаємо весь діапазон (перша година вже зарезервована
       // саме для мене через чергу — атомарно займаємо лише решту, якщо
       // бронювання довше 1 год)
@@ -531,15 +544,15 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       }
       let bookingId
       if (isGroup) {
-        bookingId = newBookingId(user.uid)
-        const seated = await joinGroupSeat(dateStr, startTime, selectedService.id, capacityOf(selectedService), bookingId, user.uid)
+        bookingId = newBookingId(me.uid)
+        const seated = await joinGroupSeat(dateStr, startTime, selectedService.id, capacityOf(selectedService), bookingId, me.uid)
         if (!seated) {
           showToast('Не вдалося зайняти місце в групі — можливо, місця вже закінчились. Оберіть інший час.')
           setSubmitting(false)
           return
         }
       }
-      await createBooking(user.uid, {
+      await createBooking(me.uid, {
         id: bookingId,
         groupKey: isGroup ? groupKeyOf(dateStr, startTime) : undefined,
         groupCap: isGroup ? capacityOf(selectedService) : undefined,
@@ -558,17 +571,18 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         addons: chosenAddons.length ? addonsSnapshot(chosenAddons) : undefined,
         addonsPrice: chosenAddons.length ? addonTot.price : undefined,
         bufferMin: bufferMin || undefined,
-        studentName: profile.name,
-        phone: profile.phone || user.phoneNumber,
+        studentName: meProfile.name,
+        phone: meProfile.phone || me.phoneNumber,
         studentNote: studentNote.trim() || undefined,
       })
       setStudentNote("")
       if (isOfferedToMe) {
-        await claimReservedSlot(dateStr, startTime, user.uid)
+        await claimReservedSlot(dateStr, startTime, me.uid)
       }
       setSelectedTime(null)
       setSelectedTime2(null)
-      setSuccessData({ type: 'booking', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: startTime, service: selectedService, surcharge, durationHours, baseHours, price: totalPrice, addons: chosenAddons, addonsPrice: addonTot.price, packageName: pkgOn ? pkgAvail.name : null, pending: !!adminSettings.pendingEnabled })
+      setSuccessData({ type: 'booking', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: startTime, service: selectedService, surcharge, durationHours, baseHours, price: totalPrice, addons: chosenAddons, addonsPrice: addonTot.price, packageName: pkgOn ? pkgAvail.name : null, pending: !!adminSettings.pendingEnabled,
+        prepay: (prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice)) ? { amount: prepayAmount(totalPrice), due: payDueAt(Date.now(), new Date(`${dateStr}T${startTime}:00`).getTime()), link: adminSettings.prepayLink } : null })
     } catch (e) {
       showToast('Помилка: ' + e.message)
     } finally {
@@ -884,8 +898,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     <div className="book-tab">
       {ToastEl}
 
-      {/* USER BANNER */}
-      <div className="user-banner">
+      {/* USER BANNER (гість без входу — без банера) */}
+      {user && <div className="user-banner">
         <MetalIcon square size={28} color="#c2410c">{getInitials(profile?.name)}</MetalIcon>
         <div className="banner-info">
           <div className="banner-greet">Привіт,</div>
@@ -902,7 +916,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
             </button>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* ПАКЕТИ клієнта */}
       {packages.filter(p => p.left > 0 && (!p.expiresAt || p.expiresAt > Date.now())).map(p => (
@@ -1213,6 +1227,12 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                 <div>Разом: <strong style={{color:'var(--text)'}}>{money(totalPrice)}</strong> · {formatDurShort(Math.round(durationHours * 60))}</div>
               </div>
             )}
+            {prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice) > 0 && (
+              <div className="cab-box cab-box--gold">
+                <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="card" size={18}/>Передоплата 50%: <strong style={{color:'var(--text)'}}>{money(prepayAmount(totalPrice))}</strong></span>
+                <div style={{fontSize:'var(--fs-xs)', color:'var(--dim)'}}>{`Оплатіть до ${dueLabel(payDueAt(Date.now(), new Date(`${formatDateYMD(selectedDate)}T${ctaStart}:00`).getTime()))} — інакше запис зніметься`}</div>
+              </div>
+            )}
             <textarea
               value={studentNote}
               onChange={e => setStudentNote(e.target.value)}
@@ -1278,9 +1298,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       {/* DIALOG: успішний запис / черга */}
       {successData && (
         <Portal>
-        <div className="dialog-backdrop show" onClick={e => e.target.classList.contains('dialog-backdrop') && setSuccessData(null)}>
+        <div className="dialog-backdrop show" onClick={e => e.target.classList.contains('dialog-backdrop') && closeSuccess()}>
           <div className="dialog">
-            <button type="button" className="dialog-close" aria-label="Закрити" onClick={() => setSuccessData(null)}>✕</button>
+            <button type="button" className="dialog-close" aria-label="Закрити" onClick={() => closeSuccess()}>✕</button>
             <div className="dialog-handle"></div>
             <div className="dialog-icon" style={{
               background: successData.type === 'booking'
@@ -1354,6 +1374,13 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                 </div>
               )}
             </div>
+            {successData.type === 'booking' && successData.prepay && (
+              <div className="prepay-box">
+                <div className="prepay-t">{`Внесіть передоплату ${money(successData.prepay.amount)} до ${dueLabel(successData.prepay.due)}`}</div>
+                <div className="prepay-s">Неоплачений запис зніметься автоматично. Майстер позначить оплату — ви отримаєте сповіщення.</div>
+                <a className="fg-btn fg-btn--primary prepay-btn" href={successData.prepay.link} target="_blank" rel="noopener noreferrer">Внести передоплату</a>
+              </div>
+            )}
             {successData.type === 'booking' && calSynced && (
               <Hint style={{margin:'6px 0 12px'}}>
                 Запис сам з'явиться у вашому календарі — синхронізацію ввімкнено.
@@ -1381,7 +1408,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               </Hint>
             )}
             <div className="dialog-actions modal-footer">
-              <button className="dialog-btn primary" onClick={() => setSuccessData(null)}>Закрити</button>
+              <button className="dialog-btn primary" onClick={() => closeSuccess()}>Закрити</button>
             </div>
           </div>
         </div>

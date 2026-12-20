@@ -4,6 +4,7 @@ import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { useToast } from '../../hooks/useToast'
 import { useBackClose } from '../../hooks/useBackButton'
+import { dueLabel } from '../../utils/prepay'
 import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews, getCalToken } from '../../firebase/db'
 import { formatDurHours } from '../../utils/format'
 import { normAddons, addonsLabel, bufferOf, rangeTaken } from '../../addons'
@@ -390,7 +391,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
     const statusClass = b.status === 'confirmed' ? 'status-confirmed'
       : b.status === 'cancelled' ? 'status-cancelled' : 'status-pending'
     const statusText = b.status === 'confirmed' ? (isPast ? 'Завершено' : 'Підтверджено')
-      : b.status === 'cancelled' ? 'Скасовано' : 'Очікує'
+      : b.status === 'cancelled' ? (b.cancelledBy === 'unpaid' ? 'Знято: без передоплати' : 'Скасовано') : 'Очікує'
 
     return (
       <div key={b.id} id={'booking-' + b.id} className="booking-card">
@@ -420,10 +421,20 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
           <div className="booking-chips">
             <div className={`booking-status ${statusClass}`}>{b.status === 'confirmed' || b.status === 'cancelled' ? statusText : 'Очікує підтвердження'}</div>
             {b.isPaid && <div className="booking-status status-confirmed">✓ Оплачено</div>}
+            {b.payStatus === 'paid' && b.status !== 'cancelled' && <div className="booking-status status-confirmed">Передоплату внесено</div>}
             {!isPast && b.status === 'confirmed' && lessonCountdown(b) && (
               <div className="booking-status status-pending">⏱ {lessonCountdown(b)}</div>
             )}
           </div>
+          {!isPast && b.status !== 'cancelled' && b.payStatus === 'awaiting' && (
+            <div className="booking-box booking-box--gold">
+              <span className="booking-box-t" style={{color:'var(--gold)'}}>Очікує оплати{b.prepayAmount ? ` · ${money(b.prepayAmount)}` : ''}</span>
+              {b.payDueAt ? `Оплатіть до ${dueLabel(b.payDueAt)} — інакше запис зніметься` : 'Внесіть передоплату, щоб зберегти запис.'}
+              {/^https:\/\/\S{4,}$/.test(adminCfg.prepayLink || '') && (
+                <a className="fg-btn fg-btn--primary" style={{marginTop:8,textDecoration:'none',display:'flex',alignItems:'center',justifyContent:'center'}} href={adminCfg.prepayLink} target="_blank" rel="noopener noreferrer">Внести передоплату</a>
+              )}
+            </div>
+          )}
           {isPast && b.status !== 'cancelled' && (b.lessonRating >= 1 || b.lessonNote) && (
             <div className="booking-box booking-box--gold">
               <span className="booking-box-t" style={{color:'var(--gold)'}}>Оцінка майстра</span>
