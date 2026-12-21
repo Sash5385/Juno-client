@@ -11,6 +11,7 @@ import { saveUserProfile, getUserProfile } from '../firebase/db'
 import { subscribeTelegramBot } from '../firebase/telegram'
 import { startTelegramLogin, waitTelegramLogin, telegramLoginUrl, telegramLoginErrorText } from '../firebase/telegramLogin'
 import { normalizePhone } from '../utils/format'
+import { sendSmsCode, verifySmsCode, resetRecaptcha, renderRecaptcha, getSmsErrorMessage } from '../firebase/auth'
 import { MetalIcon } from '../MetalIcon'
 import { DEMO } from '../demo/demoMode'
 import { saveRedirectAfterLogin } from '../utils/redirectAfterLogin'
@@ -40,13 +41,17 @@ export default function GuestBook({ onProfileSaved }) {
   const [err, setErr] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [smsSent, setSmsSent] = useState(false) // код SMS надіслано — чекаємо введення
+  const [code, setCode] = useState('')
   const run = useRef(0)
   const trap = useRef(null) // поле-пастка: людина його не бачить, бот заповнює
   const openedAt = useRef(0)
   useEffect(() => DEMO ? setTgBot('juno_demo_bot') : subscribeTelegramBot(setTgBot), [])
 
   const guestAuth = () => new Promise((resolve) => { setErr(''); openedAt.current = Date.now(); setAsk({ resolve }) })
-  const finish = (r) => { run.current++; ask?.resolve(r); setAsk(null); setTgWait(null); setBusy(false) }
+  const finish = (r) => { run.current++; ask?.resolve(r); setAsk(null); setTgWait(null); setBusy(false); setSmsSent(false); setCode(''); if (!DEMO) resetRecaptcha() }
+  // reCAPTCHA для SMS (на iPhone — видима галочка, інакше невидима)
+  useEffect(() => { if (ask && !DEMO) renderRecaptcha('guest-recaptcha').catch(() => {}) }, [ask])
 
   const viaTelegram = async () => {
     setErr(''); setBusy(true)
@@ -70,12 +75,44 @@ export default function GuestBook({ onProfileSaved }) {
     }
   }
 
-  const viaPhone = async () => {
-    // Антибот: заповнена пастка або «миттєва» відправка (<1,5 с після відкриття) — мовчки не записуємо
-    if (trap.current?.value || Date.now() - openedAt.current < 1500) { setErr('Не вдалося записатись. Спробуйте ще раз'); return }
+  // Перевірка полів + антибот (заповнена пастка або «миттєва» відправка <1,5 с після відкриття)
+  const checkFields = () => {
+    if (trap.current?.value || Date.now() - openedAt.current < 1500) { setErr('Не вдалося записатись. Спробуйте ще раз'); return null }
     const ph = normalizePhone(phone)
-    if (name.trim().length < 2) { setErr('Введіть ваше ім\'я'); return }
-    if (!ph) { setErr('Введіть коректний номер телефону'); return }
+    if (name.trim().length < 2) { setErr('Введіть ваше ім\'я'); return null }
+    if (!ph) { setErr('Введіть коректний номер телефону'); return null }
+    return ph
+  }
+
+  // SMS: код на номер → вхід за номером (номер підтверджено — майстру підтверджувати не треба)
+  const sendSms = async () => {
+    const ph = checkFields(); if (!ph) return
+    setErr(''); setBusy(true)
+    try {
+      if (!DEMO) await sendSmsCode(ph, 'guest-recaptcha')
+      setSmsSent(true)
+    } catch (e) {
+      console.error(e); setErr(getSmsErrorMessage(e?.code))
+      resetRecaptcha().then(() => renderRecaptcha('guest-recaptcha')).catch(() => {})
+    } finally { setBusy(false) }
+  }
+  const confirmSms = async () => {
+    if (!/^\d{6}$/.test(code.trim())) { setErr('Введіть 6 цифр із SMS'); return }
+    setErr(''); setBusy(true)
+    try {
+      const ph = normalizePhone(phone)
+      if (DEMO) return finish({ user: auth.currentUser, profile: { name: name.trim(), phone: ph } })
+      const u = await verifySmsCode(code.trim())
+      const profile = await ensureProfile(u, name.trim(), u.phoneNumber || ph)
+      finish({ user: u, profile })
+    } catch (e) {
+      console.error(e); setBusy(false)
+      setErr(e?.code === 'auth/invalid-verification-code' ? 'Невірний код. Перевірте SMS' : e?.code === 'auth/code-expired' ? 'Код застарів. Надішліть ще раз' : 'Не вдалося підтвердити код. Спробуйте ще раз')
+    }
+  }
+
+  const viaPhone = async () => {
+    const ph = checkFields(); if (!ph) return
     setErr(''); setBusy(true)
     try {
       if (DEMO) return finish({ user: auth.currentUser, profile: { name: name.trim(), phone: ph } })
@@ -136,8 +173,15 @@ export default function GuestBook({ onProfileSaved }) {
             <input className="fg-input" value={name} onChange={e => setName(e.target.value)} placeholder="Ваше ім'я" maxLength={60} autoComplete="name"/>
             <input className="fg-input" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+380 __ ___ __ __" inputMode="tel" autoComplete="tel" maxLength={20}/>
             <input ref={trap} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:"absolute",left:"-9999px",width:1,height:1,opacity:0}}/>
-            <button className={`fg-btn${tgBot ? '' : ' fg-btn--primary'}`} onClick={viaPhone} disabled={busy}>Записатись за номером</button>
-            <div className="guest-note">Запис за номером підтвердить майстер</div>
+            {smsSent ? (<>
+              <input className="fg-input guest-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Код із SMS" inputMode="numeric" autoComplete="one-time-code" maxLength={6}/>
+              <button className={`fg-btn${tgBot ? '' : ' fg-btn--primary'}`} onClick={confirmSms} disabled={busy}>Підтвердити код</button>
+              <button className="auth-link auth-link--dim guest-link" onClick={() => { setSmsSent(false); setCode('') }} disabled={busy}>Змінити номер</button>
+            </>) : (
+              <button className={`fg-btn${tgBot ? '' : ' fg-btn--primary'}`} onClick={sendSms} disabled={busy}>Отримати код SMS</button>
+            )}
+            <div id="guest-recaptcha" className="guest-captcha"/>
+            <button className="auth-link auth-link--dim guest-link" onClick={viaPhone} disabled={busy}>Без коду — запис підтвердить майстер</button>
             {err && <div className="guest-err">{err}</div>}
           </div>
         </div>

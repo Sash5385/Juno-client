@@ -6,3 +6,7 @@
 .guest-note { font-size: var(--fs-xs); color: var(--dim); text-align: center; line-height: 1.35; }
 .guest-err { font-size: var(--fs-sm); color: var(--fg-full-t, #f87171); text-align: center; font-weight: var(--fw-bold); }
 .guest-dialog .fg-input { font-size: 16px; }
+.guest-code { letter-spacing: 4px; text-align: center; }
+.guest-link { background: none; border: none; color: var(--dim); font: inherit; font-size: var(--fs-xs); text-decoration: underline; cursor: pointer; padding: 4px; align-self: center; min-height: 32px; }
+.guest-captcha:empty { display: none; }
+.guest-captcha { display: flex; justify-content: center; }
