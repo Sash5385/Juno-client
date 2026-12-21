@@ -41,9 +41,11 @@ export default function GuestBook({ onProfileSaved }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const run = useRef(0)
+  const trap = useRef(null) // поле-пастка: людина його не бачить, бот заповнює
+  const openedAt = useRef(0)
   useEffect(() => DEMO ? setTgBot('juno_demo_bot') : subscribeTelegramBot(setTgBot), [])
 
-  const guestAuth = () => new Promise((resolve) => { setErr(''); setAsk({ resolve }) })
+  const guestAuth = () => new Promise((resolve) => { setErr(''); openedAt.current = Date.now(); setAsk({ resolve }) })
   const finish = (r) => { run.current++; ask?.resolve(r); setAsk(null); setTgWait(null); setBusy(false) }
 
   const viaTelegram = async () => {
@@ -69,6 +71,8 @@ export default function GuestBook({ onProfileSaved }) {
   }
 
   const viaPhone = async () => {
+    // Антибот: заповнена пастка або «миттєва» відправка (<1,5 с після відкриття) — мовчки не записуємо
+    if (trap.current?.value || Date.now() - openedAt.current < 1500) { setErr('Не вдалося записатись. Спробуйте ще раз'); return }
     const ph = normalizePhone(phone)
     if (name.trim().length < 2) { setErr('Введіть ваше ім\'я'); return }
     if (!ph) { setErr('Введіть коректний номер телефону'); return }
@@ -131,6 +135,7 @@ export default function GuestBook({ onProfileSaved }) {
             {tgBot && <div className="guest-or">або</div>}
             <input className="fg-input" value={name} onChange={e => setName(e.target.value)} placeholder="Ваше ім'я" maxLength={60} autoComplete="name"/>
             <input className="fg-input" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+380 __ ___ __ __" inputMode="tel" autoComplete="tel" maxLength={20}/>
+            <input ref={trap} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:"absolute",left:"-9999px",width:1,height:1,opacity:0}}/>
             <button className={`fg-btn${tgBot ? '' : ' fg-btn--primary'}`} onClick={viaPhone} disabled={busy}>Записатись за номером</button>
             <div className="guest-note">Запис за номером підтвердить майстер</div>
             {err && <div className="guest-err">{err}</div>}
