@@ -26,3 +26,9 @@ dist-e2e
 *.sln
 *.sw?
 .claude/
+
+# Локальні секрети
+.env
+.env.*
+!.env.example
+*-firebase-adminsdk-*.json

@@ -564,7 +564,13 @@ export default function Auth({ user, profile, onProfileSaved }) {
                   <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#29A9EB"/><path fill="#fff" d="M5.4 11.8l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.9z"/></svg>
                   Відкрити Telegram
                 </button>
-                <p className="auth-sub">У боті натисніть кнопку входу в Juno. Чекаємо на підтвердження…</p>
+                {tgWait.pin && (
+                  <div style={{ textAlign: 'center', margin: '4px 0 2px' }}>
+                    <div className="auth-sub" style={{ margin: 0 }}>Ваше число для входу</div>
+                    <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: 4, lineHeight: 1.2 }}>{tgWait.pin}</div>
+                  </div>
+                )}
+                <p className="auth-sub">У боті оберіть це число. Чекаємо на підтвердження…</p>
                 <button className="auth-link auth-link--dim" onClick={cancelTelegram}>Скасувати</button>
               </>) : (
                 <button className="fg-btn" onClick={handleTelegramSignIn} disabled={tgLoading}>

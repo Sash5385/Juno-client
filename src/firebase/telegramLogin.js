@@ -1,5 +1,5 @@
 // Вхід клієнта через Telegram. Сервер — Cloud Function `telegramLogin` (functions/telegram.js в репо адмінки):
-// start → разовий код і ім'я бота; клієнт відкриває t.me/{bot}?start=login_{code}, у боті натискає «✅ Увійти в Juno»;
+// start → разовий код, ім'я бота і число pin; клієнт показує pin і відкриває t.me/{bot}?start=login_{code}, у боті обирають це число;
 // poll → { pending } або { token } — custom token Firebase для uid tg_{id Telegram}.
 import { signInWithCustomToken } from 'firebase/auth'
 import { auth } from './config'
@@ -21,7 +21,7 @@ async function call(body) {
   return j
 }
 
-// { code, bot }
+// { code, bot, pin }
 export const startTelegramLogin = () => call({ action: 'start' })
 export const telegramLoginUrl = (bot, code) => `https://t.me/${bot}?start=login_${code}`
 
