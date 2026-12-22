@@ -59,7 +59,7 @@ export default function GuestBook({ onProfileSaved }) {
     const stale = () => id !== run.current
     try {
       if (DEMO) { // демо: бот «підтверджує» за мить, вхід — демо-клієнт
-        setTgWait({ bot: 'juno_demo_bot', code: 'demo' }); setBusy(false)
+        setTgWait({ bot: 'juno_demo_bot', code: 'demo', pin: '42' }); setBusy(false)
         await new Promise(r => setTimeout(r, 1500))
         if (stale()) return
         return finish({ user: auth.currentUser, profile: { name: auth.currentUser.displayName, phone: auth.currentUser.phoneNumber } })
@@ -162,7 +162,13 @@ export default function GuestBook({ onProfileSaved }) {
                 <button className="fg-btn fg-btn--primary" onClick={() => window.open(telegramLoginUrl(tgWait.bot, tgWait.code), '_blank', 'noopener')}>
                   <span style={{display:'inline-flex',alignItems:'center',gap:8}}><MetalIcon name="share" size={18}/>Відкрити Telegram</span>
                 </button>
-                <div className="guest-note">У боті натисніть «Поділитися номером» — запис створиться сам</div>
+                {tgWait.pin && (
+                  <div style={{ textAlign: 'center', margin: '4px 0 2px' }}>
+                    <div className="guest-note" style={{ margin: 0 }}>Ваше число для підтвердження</div>
+                    <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: 4, lineHeight: 1.2 }}>{tgWait.pin}</div>
+                  </div>
+                )}
+                <div className="guest-note">У боті оберіть це число, потім натисніть «Поділитися номером» — запис створиться сам</div>
               </div>
             ) : (
               <button className="fg-btn fg-btn--primary" onClick={viaTelegram} disabled={busy}>
