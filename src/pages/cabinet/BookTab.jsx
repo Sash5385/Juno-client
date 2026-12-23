@@ -4,6 +4,7 @@ import Hint from './Hint'
 import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
+import { prepayAmount, payDueAt, prepayOn, dueLabel } from '../../utils/prepay'
 import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid, getCalToken } from '../../firebase/db'
 import { getMonthGrid, getMonthName, getMonthGen, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
@@ -19,9 +20,9 @@ import { MetalIcon } from '../../MetalIcon'
 import PhotoViewer from './PhotoViewer'
 import { durText, durClock, minutesText, minutesAcc } from '../../utils/units.js'
 
+// Майстер ще не створив послуг — одна нейтральна «Запис» на годину (без кроку вибору послуги)
 const FALLBACK_SERVICES = [
-  { id:'sv1', name:'Стандарт', type:'school',  duration:60, price:0, colorId:'blue'   },
-  { id:'sv2', name:'Індивідуальний', type:'private', duration:60, price:0, colorId:'purple' },
+  { id:'sv-default', name:'Запис', type:'private', duration:60, price:0, colorId:'blue' },
 ]
 
 // Кольори послуг (colorId з «Послуг» адмінки)
@@ -52,7 +53,7 @@ const formatDurShort = durText // «1 година 30 хвилин»; у вуз�
 // Діалоги виносимо в body: предок .fade-up лишає transform, і position:fixed рахувався б від нього, а не від екрана
 const Portal = ({ children }) => createPortal(children, document.body)
 
-export default function BookTab({ user, profile, bookingsData, notifParams, onOpenBookings }) {
+export default function BookTab({ user, profile, bookingsData, notifParams, onOpenBookings, guestAuth, onGuestDone }) {
   const { showToast, ToastEl } = useToast()
   // Підписка на календар уже ввімкнена → після запису не пропонуємо додати подію вручну (було б двічі)
   const [calSynced, setCalSynced] = useState(false)
@@ -449,8 +450,20 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     }
   }
 
-  const handleBook = async (intakeDone = false) => {
+  // Гість після запису — у кабінет («Мої записи»)
+  const closeSuccess = () => { setSuccessData(null); if (!user && onGuestDone) onGuestDone() }
+
+  const handleBook = async (intakeDone = false, who = null) => {
     if (!selectedDate || !selectedTime || !selectedService) return
+    // Гість (без входу): спершу підтвердження номера (Telegram або вручну) — далі звичайний запис
+    if (!user && !who) {
+      if (!guestAuth) return
+      const r = await guestAuth().catch(() => null)
+      if (r?.user) handleBook(true, r)
+      return
+    }
+    const me = who?.user || user
+    const meProfile = who?.profile || profile || {}
     // Анкета: до першого запису (або коли майстер додав нове обов'язкове питання)
     if (!intakeDone && intakeForm.enabled && intakeSaved !== undefined && intakeNeeded(intakeForm, intakeSaved)) {
       setIntakeAnswers(answersOf(intakeSaved))
@@ -495,7 +508,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         ? fixedPrice
         : lessonPrice(baseHours, surcharge))) + addonTot.price
       const currentSlot = slots[`slot${startTime.replace(':', '')}`]
-      const isOfferedToMe = !!currentSlot?.offeredTo?.[user?.uid]
+      const isOfferedToMe = !!currentSlot?.offeredTo?.[me?.uid]
       // Атомарно займаємо весь діапазон (перша година вже зарезервована
       // саме для мене через чергу — атомарно займаємо лише решту, якщо
       // бронювання довше 1 год)
@@ -532,15 +545,15 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       }
       let bookingId
       if (isGroup) {
-        bookingId = newBookingId(user.uid)
-        const seated = await joinGroupSeat(dateStr, startTime, selectedService.id, capacityOf(selectedService), bookingId, user.uid)
+        bookingId = newBookingId(me.uid)
+        const seated = await joinGroupSeat(dateStr, startTime, selectedService.id, capacityOf(selectedService), bookingId, me.uid)
         if (!seated) {
           showToast('Не вдалося зайняти місце в групі — можливо, місця вже закінчились. Оберіть інший час.')
           setSubmitting(false)
           return
         }
       }
-      await createBooking(user.uid, {
+      await createBooking(me.uid, {
         id: bookingId,
         groupKey: isGroup ? groupKeyOf(dateStr, startTime) : undefined,
         groupCap: isGroup ? capacityOf(selectedService) : undefined,
@@ -559,17 +572,18 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         addons: chosenAddons.length ? addonsSnapshot(chosenAddons) : undefined,
         addonsPrice: chosenAddons.length ? addonTot.price : undefined,
         bufferMin: bufferMin || undefined,
-        studentName: profile.name,
-        phone: profile.phone || user.phoneNumber,
+        studentName: meProfile.name,
+        phone: meProfile.phone || me.phoneNumber,
         studentNote: studentNote.trim() || undefined,
       })
       setStudentNote("")
       if (isOfferedToMe) {
-        await claimReservedSlot(dateStr, startTime, user.uid)
+        await claimReservedSlot(dateStr, startTime, me.uid)
       }
       setSelectedTime(null)
       setSelectedTime2(null)
-      setSuccessData({ type: 'booking', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: startTime, service: selectedService, surcharge, durationHours, baseHours, price: totalPrice, addons: chosenAddons, addonsPrice: addonTot.price, packageName: pkgOn ? pkgAvail.name : null, pending: !!adminSettings.pendingEnabled })
+      setSuccessData({ type: 'booking', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: startTime, service: selectedService, surcharge, durationHours, baseHours, price: totalPrice, addons: chosenAddons, addonsPrice: addonTot.price, packageName: pkgOn ? pkgAvail.name : null, pending: !!adminSettings.pendingEnabled,
+        prepay: (prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice)) ? { amount: prepayAmount(totalPrice), due: payDueAt(Date.now(), new Date(`${dateStr}T${startTime}:00`).getTime()), link: adminSettings.prepayLink } : null })
     } catch (e) {
       showToast('Помилка: ' + e.message)
     } finally {
@@ -828,12 +842,68 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     )
   }
 
+  // Блок «Дата»: на ПК — у правій колонці поруч із послугами (якщо є вибір послуги), інакше — ліворуч
+  const dateBlock = (
+    <>
+        <div className="fg-label cab-sec-title">{showSvcStep ? '2. Дата' : '1. Дата'}</div>
+        <div className="cal-card" onTouchStart={handleCalTouchStart} onTouchEnd={handleCalTouchEnd}>
+          <div className="cal-head">
+            <button className="cal-nav-btn" aria-label="Попередній місяць" onClick={prevMonth}>‹</button>
+            <div className="cal-month">
+              {getMonthName(viewMonth.getMonth())}
+              <span style={{color:'var(--faint)', fontWeight:'var(--fw-semi)', marginLeft:5}}>{viewMonth.getFullYear()}</span>
+            </div>
+            <button className="cal-nav-btn" aria-label="Наступний місяць" onClick={nextMonth}>›</button>
+          </div>
+          <div className="cal-weekdays">
+            {['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(d => <div key={d} className="cal-wd">{d}</div>)}
+          </div>
+          <div
+            key={`${viewMonth.getFullYear()}-${viewMonth.getMonth()}`}
+            className={`cal-days ${calSlideDir === 1 ? 'cal-days-spring-next' : calSlideDir === -1 ? 'cal-days-spring-prev' : ''}`}
+          >
+            {days.map((d, i) => {
+              if (!d) return <div key={i} className="cal-day empty"></div>
+              // Приватні й автошкільні клієнти мають окремі горизонти видимості календаря
+              // (Налаштування → Обмеження). Клієнт зі «Стандартом» — за schoolCalendarOpenDays.
+              const maxDays = canPrivate
+                ? (adminSettings.calendarOpenDays ?? 30)
+                : (adminSettings.schoolCalendarOpenDays ?? 14)
+              const maxDate = new Date(today); maxDate.setDate(maxDate.getDate() + maxDays)
+              const disabled = isPast(d) || d > maxDate
+              const isToday = isSameDay(d, today)
+              const selected = selectedDate && isSameDay(d, selectedDate)
+              const dateStr = formatDateYMD(d)
+              const availLoaded = Object.keys(monthAvail).length > 0
+              const avail = monthAvail[dateStr]      // undefined=loading, null=empty, 'free'/'partial'/'full'
+              const dayClass = disabled ? '' :
+                avail === undefined ? (availLoaded ? 'day-none' : 'has-slots') :  // завантаження — нейтрально; день відсутній у завантаженому місяці — без слотів
+                avail ? `day-${avail}` : 'day-none'  // немає слотів (вихідний) — приглушено
+              return (
+                <button
+                  key={i}
+                  className={`cal-day ${disabled ? 'disabled' : ''} ${isToday ? 'today' : ''} ${selected ? 'selected' : ''} ${dayClass}`}
+                  onClick={() => { if (!disabled) { setLoading(true); setSelectedDate(d) } }}
+                  disabled={disabled}
+                  aria-pressed={!!selected}
+                  aria-label={`${d.getDate()} ${getMonthGen(d.getMonth())}: ${disabled ? 'недоступно' : avail === 'free' ? 'вільно' : avail === 'partial' ? 'мало вільних' : avail === 'full' ? 'зайнято' : avail === null ? 'немає записів' : 'завантаження'}`}
+                >
+                  {d.getDate()}
+                </button>
+              )
+            })}
+          </div>
+          <CalLegend />
+        </div>
+    </>
+  )
+
   return (
     <div className="book-tab">
       {ToastEl}
 
-      {/* USER BANNER */}
-      <div className="user-banner">
+      {/* USER BANNER (гість без входу — без банера) */}
+      {user && <div className="user-banner">
         <MetalIcon square size={28} color="#c2410c">{getInitials(profile?.name)}</MetalIcon>
         <div className="banner-info">
           <div className="banner-greet">Привіт,</div>
@@ -850,7 +920,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
             </button>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* ПАКЕТИ клієнта */}
       {packages.filter(p => p.left > 0 && (!p.expiresAt || p.expiresAt > Date.now())).map(p => (
@@ -977,59 +1047,12 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         </>
       )}
 
-      {/* 2. ДАТА */}
-      <div className="fg-label cab-sec-title">{showSvcStep ? '2. Дата' : '1. Дата'}</div>
-      <div className="cal-card" onTouchStart={handleCalTouchStart} onTouchEnd={handleCalTouchEnd}>
-        <div className="cal-head">
-          <button className="cal-nav-btn" aria-label="Попередній місяць" onClick={prevMonth}>‹</button>
-          <div className="cal-month">
-            {getMonthName(viewMonth.getMonth())}
-            <span style={{color:'var(--faint)', fontWeight:'var(--fw-semi)', marginLeft:5}}>{viewMonth.getFullYear()}</span>
-          </div>
-          <button className="cal-nav-btn" aria-label="Наступний місяць" onClick={nextMonth}>›</button>
-        </div>
-        <div className="cal-weekdays">
-          {['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(d => <div key={d} className="cal-wd">{d}</div>)}
-        </div>
-        <div
-          key={`${viewMonth.getFullYear()}-${viewMonth.getMonth()}`}
-          className={`cal-days ${calSlideDir === 1 ? 'cal-days-spring-next' : calSlideDir === -1 ? 'cal-days-spring-prev' : ''}`}
-        >
-          {days.map((d, i) => {
-            if (!d) return <div key={i} className="cal-day empty"></div>
-            // Приватні й автошкільні клієнти мають окремі горизонти видимості календаря
-            // (Налаштування → Обмеження). Клієнт зі «Стандартом» — за schoolCalendarOpenDays.
-            const maxDays = canPrivate
-              ? (adminSettings.calendarOpenDays ?? 30)
-              : (adminSettings.schoolCalendarOpenDays ?? 14)
-            const maxDate = new Date(today); maxDate.setDate(maxDate.getDate() + maxDays)
-            const disabled = isPast(d) || d > maxDate
-            const isToday = isSameDay(d, today)
-            const selected = selectedDate && isSameDay(d, selectedDate)
-            const dateStr = formatDateYMD(d)
-            const avail = monthAvail[dateStr]      // undefined=loading, null=empty, 'free'/'partial'/'full'
-            const dayClass = disabled ? '' :
-              avail === undefined ? 'has-slots' :  // loading - show neutral
-              avail ? `day-${avail}` : ''          // loaded: colored or plain
-            return (
-              <button
-                key={i}
-                className={`cal-day ${disabled ? 'disabled' : ''} ${isToday ? 'today' : ''} ${selected ? 'selected' : ''} ${dayClass}`}
-                onClick={() => { if (!disabled) { setLoading(true); setSelectedDate(d) } }}
-                disabled={disabled}
-                aria-pressed={!!selected}
-                aria-label={`${d.getDate()} ${getMonthGen(d.getMonth())}: ${disabled ? 'недоступно' : avail === 'free' ? 'вільно' : avail === 'partial' ? 'мало вільних' : avail === 'full' ? 'зайнято' : avail === null ? 'немає записів' : 'завантаження'}`}
-              >
-                {d.getDate()}
-              </button>
-            )
-          })}
-        </div>
-        <CalLegend />
-      </div>
+      {!showSvcStep && dateBlock}
+
 
       </div>
       <div className="book-col">
+      {showSvcStep && dateBlock}
       {/* 3. ЧАС */}
       {selectedDate && (
         <>
@@ -1138,20 +1161,23 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                   </button>
                 ) : null
               })()}
-              <div className="slot-legend">
-                <div className="leg-item"><div className="leg-dot free"></div> Вільно</div>
-                <div className="leg-item"><div className="leg-dot taken"></div> Зайнято</div>
-                <div className="leg-item">
-                  <MetalIcon name="user" size={12} color="#f7c948"/>
-                  в черзі
+              {/* легенда слотів потрібна лише коли видно зайняті (інакше всі слоти вільні) */}
+              {showTaken && (
+                <div className="slot-legend">
+                  <div className="leg-item"><div className="leg-dot free"></div> Вільно</div>
+                  <div className="leg-item"><div className="leg-dot taken"></div> Зайнято</div>
+                  <div className="leg-item">
+                    <MetalIcon name="user" size={12} color="#f7c948"/>
+                    в черзі
+                  </div>
                 </div>
-              </div>
-              <Hint>
-                Якщо ваш бажаний час зайнятий — ви можете стати на нього в чергу. Як тільки він звільниться, ви зможете записатися.
-              </Hint>
-              {baseDurationHours === 1 && (
+              )}
+              {/* одна підказка замість двох: про чергу — коли видно зайняті, про подвійний слот — для годинних послуг */}
+              {(showTaken || baseDurationHours === 1) && (
                 <Hint>
-                  Потрібно більше часу? Оберіть два сусідні вільні слоти — вони об'єднаються в один запис.
+                  {showTaken && 'Оберіть зайнятий час, щоб стати в чергу — повідомимо, коли звільниться.'}
+                  {showTaken && baseDurationHours === 1 && ' '}
+                  {baseDurationHours === 1 && 'Потрібно більше часу? Оберіть два сусідні слоти — вони об\'єднаються.'}
                 </Hint>
               )}
             </>
@@ -1203,6 +1229,12 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               <div className="cab-box">
                 <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="plus" size={16}/>{addonsLabel(chosenAddons)}: <strong style={{color:'var(--text)'}}>+{money(addonTot.price)}</strong>{addonTot.minutes > 0 ? ` · +${minutesText(addonTot.minutes)}` : ''}</span>
                 <div>Разом: <strong style={{color:'var(--text)'}}>{money(totalPrice)}</strong> · {formatDurShort(Math.round(durationHours * 60))}</div>
+              </div>
+            )}
+            {prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice) > 0 && (
+              <div className="cab-box cab-box--gold">
+                <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="card" size={18}/>Передоплата 50%: <strong style={{color:'var(--text)'}}>{money(prepayAmount(totalPrice))}</strong></span>
+                <div style={{fontSize:'var(--fs-xs)', color:'var(--dim)'}}>{`Оплатіть до ${dueLabel(payDueAt(Date.now(), new Date(`${formatDateYMD(selectedDate)}T${ctaStart}:00`).getTime()))} — інакше запис зніметься`}</div>
               </div>
             )}
             <textarea
@@ -1257,7 +1289,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               })}
             </div>
             <div className="dialog-actions modal-footer" style={{marginTop:12}}>
-              <button className="dialog-btn secondary" onClick={() => setIntakeOpen(false)} disabled={intakeBusy}>Скасувати</button>
+              {intakeForm.fields.some(f => f.required)
+                ? <button className="dialog-btn secondary" onClick={() => setIntakeOpen(false)} disabled={intakeBusy}>Скасувати</button>
+                : <button className="dialog-btn secondary" onClick={() => { setIntakeOpen(false); handleBook(true) }} disabled={intakeBusy}>Пропустити</button>}
               <button className="dialog-btn primary" onClick={submitIntake} disabled={intakeBusy}>{intakeBusy ? '...' : 'Зберегти й записатись'}</button>
             </div>
           </div>
@@ -1268,9 +1302,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       {/* DIALOG: успішний запис / черга */}
       {successData && (
         <Portal>
-        <div className="dialog-backdrop show" onClick={e => e.target.classList.contains('dialog-backdrop') && setSuccessData(null)}>
+        <div className="dialog-backdrop show" onClick={e => e.target.classList.contains('dialog-backdrop') && closeSuccess()}>
           <div className="dialog">
-            <button type="button" className="dialog-close" aria-label="Закрити" onClick={() => setSuccessData(null)}>✕</button>
+            <button type="button" className="dialog-close" aria-label="Закрити" onClick={() => closeSuccess()}>✕</button>
             <div className="dialog-handle"></div>
             <div className="dialog-icon" style={{
               background: successData.type === 'booking'
@@ -1344,6 +1378,13 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                 </div>
               )}
             </div>
+            {successData.type === 'booking' && successData.prepay && (
+              <div className="prepay-box">
+                <div className="prepay-t">{`Внесіть передоплату ${money(successData.prepay.amount)} до ${dueLabel(successData.prepay.due)}`}</div>
+                <div className="prepay-s">Неоплачений запис зніметься автоматично. Майстер позначить оплату — ви отримаєте сповіщення.</div>
+                <a className="fg-btn fg-btn--primary prepay-btn" href={successData.prepay.link} target="_blank" rel="noopener noreferrer">Внести передоплату</a>
+              </div>
+            )}
             {successData.type === 'booking' && calSynced && (
               <Hint style={{margin:'6px 0 12px'}}>
                 Запис сам з'явиться у вашому календарі — синхронізацію ввімкнено.
@@ -1371,7 +1412,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               </Hint>
             )}
             <div className="dialog-actions modal-footer">
-              <button className="dialog-btn primary" onClick={() => setSuccessData(null)}>Закрити</button>
+              <button className="dialog-btn primary" onClick={() => closeSuccess()}>Закрити</button>
             </div>
           </div>
         </div>

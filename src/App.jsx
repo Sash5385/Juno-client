@@ -7,6 +7,15 @@ function SaveRedirect({ to }) {
   if (location.search) saveRedirectAfterLogin(location.pathname, location.search)
   return <Navigate to={to} replace />
 }
+
+// /book: рішення «гість чи кабінет» — лише при відкритті (вхід посеред гостьового запису не перериває його)
+function GuestRoute({ user, profile, onProfileSaved }) {
+  const location = useLocation()
+  // демо: /book?guest=1 — показати гостьовий запис (у демо клієнт завжди «увійшов»)
+  const [toCabinet] = useState(() => !!(user && profile) && !(DEMO && new URLSearchParams(location.search).has('guest')))
+  if (toCabinet) return <Navigate to={'/cabinet' + location.search} replace />
+  return <GuestBook onProfileSaved={onProfileSaved} />
+}
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { Capacitor } from '@capacitor/core'
@@ -27,6 +36,7 @@ import { DEMO, DEMO_IID, DEMO_SLUG } from './demo/demoMode'
 
 // Сторінки вантажимо ліниво: на старті — лише потрібна, решта окремими файлами (швидший перший показ)
 const Auth = lazy(() => import('./pages/Auth'))
+const GuestBook = lazy(() => import('./pages/GuestBook'))
 const PasskeyOffer = lazy(() => import('./PasskeyOffer')) // лише після входу — не тягнемо WebAuthn у стартовий файл
 // Кабінет — найчастіша сторінка (повернення вже залогінених клієнтів): починаємо качати його одразу,
 // паралельно з перевіркою входу, а не після неї — без «водоспаду» запитів.
@@ -413,6 +423,9 @@ export default function App() {
           ? <Navigate to="/cabinet" replace />
           : <Auth user={user} profile={profile} onProfileSaved={reloadProfile} />
       } />
+
+      {/* Гостьовий запис без реєстрації (вже з профілем — одразу кабінет) */}
+      <Route path="/book" element={<GuestRoute user={user} profile={profile} onProfileSaved={reloadProfile} />} />
 
       {/* Лендінг для авторизованих — перегляд без виходу */}
       <Route path="/home" element={<Landing user={user} profile={profile} />} />

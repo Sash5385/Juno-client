@@ -1,5 +1,5 @@
 // Вхід клієнта через Telegram. Сервер — Cloud Function `telegramLogin` (functions/telegram.js в репо адмінки):
-// start → разовий код і ім'я бота; клієнт відкриває t.me/{bot}?start=login_{code}, у боті натискає «✅ Увійти в Juno»;
+// start → разовий код, ім'я бота і число pin; клієнт показує pin і відкриває t.me/{bot}?start=login_{code}, у боті обирають це число;
 // poll → { pending } або { token } — custom token Firebase для uid tg_{id Telegram}.
 import { signInWithCustomToken } from 'firebase/auth'
 import { auth } from './config'
@@ -21,8 +21,9 @@ async function call(body) {
   return j
 }
 
-// { code, bot }
-export const startTelegramLogin = () => call({ action: 'start' })
+// { code, bot, pin } — pin показуємо на екрані, у боті людина обирає це число
+// contact: true — гостьовий запис: після числа бот просить поділитися номером, poll віддає його разом із токеном
+export const startTelegramLogin = (opts = {}) => call({ action: 'start', ...(opts.contact ? { contact: true } : {}) })
 export const telegramLoginUrl = (bot, code) => `https://t.me/${bot}?start=login_${code}`
 
 // Чекаємо підтвердження в боті й входимо. cancelled() — користувач скасував або пішов з екрана.
@@ -37,7 +38,7 @@ export async function waitTelegramLogin(code, cancelled) {
     if (cancelled()) throw fail('cancelled')
     if (j.token) {
       await signInWithCustomToken(auth, j.token)
-      return { name: j.name || '' }
+      return { name: j.name || '', phone: j.phone || '' }
     }
   }
   throw fail('expired')

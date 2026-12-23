@@ -6,6 +6,10 @@ on:
       - main
   workflow_dispatch:
 
+# Мінімальні права GITHUB_TOKEN (деплой його не використовує)
+permissions:
+  contents: read
+
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
@@ -45,6 +49,10 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          # Публічний ключ сайту reCAPTCHA Enterprise для App Check (змінна репо Settings → Variables). Порожній — App Check вимкнено.
+          # Android-збірку не чіпаємо: у WebView домен не пройде reCAPTCHA
+          VITE_APPCHECK_KEY: ${{ vars.VITE_APPCHECK_KEY }}
 
       - name: Deploy hosting to Firebase
         run: npx firebase-tools deploy --only hosting --project juno-booking
@@ -92,6 +100,7 @@ jobs:
         with:
           name: drivepad-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
 
       - name: Build signed release AAB (Google Play)
         if: env.HAS_KEYSTORE == 'true'
@@ -115,6 +124,7 @@ jobs:
         with:
           name: juno-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
 
   # Після успішного деплою просимо репо aldemi перезібрати сайт aldemi.com.ua (/junoadmin, /junoclient).
   # Потрібен секрет ALDEMI_DISPATCH_TOKEN (fine-grained PAT на Sash5385/aldemi, Contents: Read and write);

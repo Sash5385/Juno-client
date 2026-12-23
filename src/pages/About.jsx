@@ -7,6 +7,7 @@
 import { useState } from 'react'
 import { APP_VERSION } from '../version.js'
 import './Landing.css'
+import LangSwitch from '../i18n/LangSwitch'
 
 // Витягує slug з введеного коду або повного посилання (…/i/{slug}, …?i={slug}, {slug})
 function parseSlug(input) {
@@ -70,6 +71,7 @@ export default function About() {
           </div>
         </div>
 
+        <div className="footer-lang"><LangSwitch style={{ minHeight: 36, padding: "6px 10px", fontSize: 13, maxWidth: 160 }} /></div>
         <div className="pub-foot">© {new Date().getFullYear()} Juno</div>
         <div className="pub-foot" style={{ paddingTop: 0 }}>
           {APP_VERSION} · {(window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true) ? 'ярлик' : 'браузер'} · {window.location.pathname}{window.location.search}
