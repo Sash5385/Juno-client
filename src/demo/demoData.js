@@ -310,7 +310,7 @@ export function buildDemoTree() {
     [STUDENTS[15], [["student", "Дякую за запис! Результат дуже сподобався", 1400]], 0],
   ];
   dialogs.forEach(([st, msgs, unread]) => {
-    msgs.forEach(([from, text, ago], i) => { (chats[st.uid] ||= {})[`m${String(i).padStart(2, "0")}`] = mkMsg(from, text, ago); });
+    msgs.forEach(([from, text, ago], i) => { (chats[st.uid] ||= {})[`-0${String(i).padStart(2, "0")}`] = mkMsg(from, text, ago); });
     chatMeta[st.uid] = { unreadForAdmin: unread };
   });
 
