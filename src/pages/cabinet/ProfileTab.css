@@ -75,6 +75,11 @@
 
 /* Акаунт */
 .pf-account { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pf-fb-kinds { grid-template-columns: 1.3fr 1fr 1fr; }
+.pf-fb-kinds .edit-tile { padding: var(--sp-2) 0; }
+.pf-fb-text { height: auto; padding: var(--sp-3) var(--sp-4); line-height: var(--lh); resize: none; }
+.pf-fb-err { color: var(--fg-full-t); }
+.cfm-btn:disabled { opacity: .5; cursor: default; }
 .pf-btn--danger { background: color-mix(in srgb, var(--fg-full) 14%, transparent); border-color: color-mix(in srgb, var(--fg-full) 45%, transparent); color: var(--fg-full-t); }
 .pf-btn--danger-solid { background: var(--fg-full); border-color: transparent; color: #2a0a0a; }
 .pf-del { border-color: color-mix(in srgb, var(--fg-full) 40%, transparent); }

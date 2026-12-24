@@ -15,4 +15,4 @@ html[data-palette="fog"] body[data-theme="dark"] #root::before{background:radial
 /* Головні кнопки (спільні зі сторінками входу/лендінгу): плоский акцент без глянцю */
 html[data-palette="fog"] body[data-theme] :is(.btn-primary,.btn-login){background:linear-gradient(145deg,var(--acc-hi),var(--accent));color:var(--pm-on,#06182e);border:none;border-radius:var(--r-md);font-weight:var(--fw-bold);box-shadow:none}
 html[data-palette="fog"] body[data-theme] :is(.btn-primary,.btn-login):disabled{background:var(--surf-lo);color:var(--faint);opacity:1;border:1px solid var(--border);box-shadow:none}
-html[data-palette="fog"] body[data-theme="dark"] :is(.edit-tile.selected,.edit-save,.chat-tab-btn.active,.hero-cta,.footer-cta,.next-slot-cta,.map-route-btn){color:#06182e;box-shadow:none}
+html[data-palette="fog"] body[data-theme="dark"] :is(.edit-save,.chat-tab-btn.active,.hero-cta,.footer-cta,.next-slot-cta,.map-route-btn){color:#06182e;box-shadow:none}

@@ -17,6 +17,7 @@ import { skipAutoPasskeyOnce } from "../../passkeys";
 import { useSalonMode } from "../../hooks/useSalonMode";
 import PhotoCropModal from "./PhotoCropModal";
 import ConfirmDialog from "./ConfirmDialog";
+import FeedbackButton from "./FeedbackButton";
 import "./ProfileTab.css";
 import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
@@ -390,6 +391,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
 
       <div className="pf-account">
         <PasskeySettings/>
+        <FeedbackButton showToast={showToast}/>
         <button className="pf-btn" onClick={() => setLogoutOpen(true)}>Вийти з акаунта</button>
         {!delOpen ? (
           <button className="pf-btn pf-btn--danger" onClick={() => setDelOpen(true)}>Видалити акаунт</button>
