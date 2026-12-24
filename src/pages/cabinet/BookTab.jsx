@@ -88,7 +88,14 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   const [intakeOpen, setIntakeOpen] = useState(false)
   const [intakeAnswers, setIntakeAnswers] = useState({})
   const [intakeBusy, setIntakeBusy] = useState(false)
-  const [today] = useState(() => { const d = new Date(); d.setHours(0,0,0,0); return d })
+  const [today, setToday] = useState(() => { const d = new Date(); d.setHours(0,0,0,0); return d })
+  // Застосунок відкритий через північ — «сьогодні» в календарі має зсунутись
+  useEffect(() => {
+    const check = () => setToday(t => { const d = new Date(); d.setHours(0,0,0,0); return +d === +t ? t : d })
+    const id = setInterval(check, 30000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', check) }
+  }, [])
   const [viewMonth, setViewMonth] = useState(() => {
     if (notifParams?.date) {
       const d = new Date(notifParams.date + 'T12:00:00')
