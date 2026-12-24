@@ -22,7 +22,8 @@ applyUiScale(readScale()) // масштаб інтерфейсу (Профіль
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
+    {/* useTransitions=false: переходи одразу, як у React Router 6. Інакше після входу загальний <Navigate to="/cabinet"> перебиває перехід на обраний слот */}
+    <BrowserRouter useTransitions={false} basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
       <ErrorBoundary><App /></ErrorBoundary>
     </BrowserRouter>
   </React.StrictMode>,

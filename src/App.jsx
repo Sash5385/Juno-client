@@ -269,6 +269,10 @@ export default function App() {
     if (!slug) return
     const p = new URLSearchParams(location.search)
     if (p.get('i') === slug) return
+    // <Navigate> щойно вже перейшов далі, а цей рендер ще зі старою адресою: не повертаємо назад (інакше — порожній екран);
+    // ефект спрацює знову на новій адресі
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+    if ((window.location.pathname.slice(base.length) || '/') !== location.pathname) return
     p.set('i', slug)
     navigate({ pathname: location.pathname, search: '?' + p.toString(), hash: location.hash }, { replace: true, state: location.state })
   }, [tenantIid, location.pathname, location.search])
