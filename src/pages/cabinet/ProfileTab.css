@@ -78,6 +78,11 @@
 .pf-fb-kinds { grid-template-columns: 1.3fr 1fr 1fr; }
 .pf-fb-kinds .edit-tile { padding: var(--sp-2) 0; }
 .pf-fb-text { height: auto; padding: var(--sp-3) var(--sp-4); line-height: var(--lh); resize: none; }
+.pf-fb-badge { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent, #06182e); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.pf-fb-replies { max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-2); text-align: left; }
+.pf-fb-reply { flex-shrink: 0; padding: var(--sp-3); border-radius: var(--r-md); background: var(--glass-hi); border: 1px solid var(--glass-bd); }
+.pf-fb-reply b { font-size: var(--fs-sm); color: var(--accent); }
+.pf-fb-reply-text { margin: var(--sp-1) 0; font-size: var(--fs-md); line-height: var(--lh); white-space: pre-wrap; word-break: break-word; }
 .pf-fb-err { color: var(--fg-full-t); }
 .cfm-btn:disabled { opacity: .5; cursor: default; }
 .pf-btn--danger { background: color-mix(in srgb, var(--fg-full) 14%, transparent); border-color: color-mix(in srgb, var(--fg-full) 45%, transparent); color: var(--fg-full-t); }

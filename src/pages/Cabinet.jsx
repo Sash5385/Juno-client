@@ -23,6 +23,7 @@ import { formatDateLabel, parseYMD } from '../utils/date'
 import { useMosaicSwitch, MosaicOverlay } from '../mosaic'
 import './Cabinet.css'
 import { MetalIcon } from '../MetalIcon'
+import { useFeedbackReplies } from '../feedbackReplies'
 import { minutesText } from '../utils/units.js'
 
 const TAB_COMPONENT_KEYS = ['book', 'bookings', 'progress', 'queue', 'chat', 'notifications', 'profile']
@@ -97,6 +98,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
     [bookingsData.upcoming, lastSeenTs]
   )
 
+  const unreadReplies = useFeedbackReplies(user?.uid).filter(r => !r.read).length // відповіді команди Juno на звернення
   const unreadNotifs = useMemo(
     () => allNotifs.filter(n => (n.ts || 0) > lastSeenNotifTs).length,
     [allNotifs, lastSeenNotifTs]
@@ -214,6 +216,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
         <div className="cab-actions">
           <button className={`cab-icon-btn cab-ic-profile${activeTab === 'profile' ? ' cab-ic-active' : ''}`} onClick={() => switchTab('profile')} aria-label="Профіль">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            {unreadReplies > 0 && <span className="badge">{unreadReplies}</span>}
           </button>
         </div>
       </header>

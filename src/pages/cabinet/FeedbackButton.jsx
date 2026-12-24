@@ -5,6 +5,7 @@ import { getCurrentIid } from "../../firebase/db";
 import { DEMO } from "../../demo/demoMode";
 import { APP_VERSION } from "../../version.js";
 import { MetalIcon } from "../../MetalIcon";
+import { useFeedbackReplies, markRepliesRead, myFeedbackUid } from "../../feedbackReplies";
 import "./ConfirmDialog.css";
 
 const KINDS = [["complaint", "Скарга"], ["idea", "Ідея"], ["bug", "Помилка"]];
@@ -29,6 +30,9 @@ export default function FeedbackButton({ showToast }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const uid = myFeedbackUid();
+  const replies = useFeedbackReplies(uid);
+  const unread = replies.filter((r) => !r.read).length;
   const close = () => { if (!busy) setOpen(false); };
   useEffect(() => {
     if (!open) return;
@@ -45,11 +49,22 @@ export default function FeedbackButton({ showToast }) {
   };
   return (
     <>
-      <button type="button" className="pf-btn" onClick={() => setOpen(true)}><MetalIcon name="speak" size={24} />Скарги та пропозиції</button>
+      <button type="button" className="pf-btn" onClick={() => { setOpen(true); markRepliesRead(uid, replies); }}><MetalIcon name="speak" size={24} />Скарги та пропозиції{unread > 0 && <span className="pf-fb-badge">{unread}</span>}</button>
       {open && createPortal(
         <div className="cfm-backdrop" onClick={close} role="presentation">
           <div className="cfm-box" role="dialog" aria-modal="true" aria-label="Скарги та пропозиції" onClick={e => e.stopPropagation()}>
             <div className="cfm-title">Скарги та пропозиції</div>
+            {replies.length > 0 && (
+              <div className="pf-fb-replies">
+                {replies.slice(0, 10).map((r) => (
+                  <div key={r.id} className="pf-fb-reply">
+                    <b>Відповідь команди Juno</b>
+                    <div className="pf-fb-reply-text" data-no-i18n>{r.reply}</div>
+                    <div className="cfm-text">{`Ви писали: ${String(r.message || "").slice(0, 160)}`}</div>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="edit-tiles pf-fb-kinds" role="group" aria-label="Тип повідомлення">
               {KINDS.map(([id, label]) => (
                 <button key={id} type="button" className={`edit-tile${kind === id ? " selected" : ""}`} aria-pressed={kind === id} onClick={() => setKind(id)}>{label}</button>
