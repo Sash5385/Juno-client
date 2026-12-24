@@ -464,14 +464,25 @@ export function subscribeGroupSeats(date, callback) {
 export async function joinGroupSeat(date, time, serviceId, capacity, bookingId, uid) {
   if (_blocked) return false
   const r = iRef(`groupSeats/${date}/${time.replace(':', '')}`)
-  const res = await runTransaction(r, cur => {
-    if (!cur) return { serviceId, capacity, count: 1, seats: { [bookingId]: uid } }
-    if (cur.serviceId !== serviceId) return undefined
+  // До наявної групи додаємось точково (count +1, last, своє місце) — увесь вузол правила бази змінювати не дають,
+  // щоб не можна було стерти чужі місця. Хтось випередив (count уже інший) — запис відхилено, перечитуємо й пробуємо ще.
+  for (let i = 0; i < 6; i++) {
+    const cur = (await get(r)).val()
+    if (!cur) {
+      const res = await runTransaction(r, c => (c ? undefined : { serviceId, capacity, count: 1, seats: { [bookingId]: uid } })).catch(() => null)
+      if (res?.committed) return true
+      continue
+    }
+    if (cur.seats?.[bookingId] === uid) return true
+    if (cur.serviceId !== serviceId) return false
     const count = Number(cur.count) || 0
-    if (count >= (Number(cur.capacity) || 0)) return undefined
-    return { ...cur, count: count + 1, seats: { ...(cur.seats || {}), [bookingId]: uid } }
-  })
-  return res.committed
+    if (count >= (Number(cur.capacity) || 0)) return false
+    try {
+      await update(r, { count: count + 1, last: bookingId, [`seats/${bookingId}`]: uid })
+      return true
+    } catch { await new Promise(ok => setTimeout(ok, 60 + Math.random() * 200)) }
+  }
+  return false
 }
 
 // ─── TIMESLOTS ───────────────────────────────────────────────────
@@ -690,14 +701,20 @@ const metaPath = (uid, mid) => mid ? `chatMeta_m/${mid}/${uid}` : `chatMeta/${ui
 
 export function subscribeStudentChat(uid, callback, mid) {
   const r = iRef(chatPath(uid, mid))
-  const handler = onValue(r, snap => {
-    const data = snap.val() || {}
-    const msgs = Object.entries(data)
+  // clearedKey — останнє повідомлення на момент «Очистити чат»: його й старші ховаємо лише в клієнта, у майстра вони лишаються.
+  // Ключі push упорядковані за часом сервера, тож неточний годинник телефона не заважає.
+  const c = iRef(`${metaPath(uid, mid)}/clearedKey`)
+  let data = null, cleared = null
+  const emit = () => {
+    if (data === null || cleared === null) return
+    callback(Object.entries(data)
       .map(([id, m]) => ({ ...m, id }))
-      .sort((a, b) => (a.ts || 0) - (b.ts || 0))
-    callback(msgs)
-  })
-  return () => off(r, 'value', handler)
+      .filter(m => !cleared || m.id > cleared)
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0)))
+  }
+  const handler = onValue(r, snap => { data = snap.val() || {}; emit() })
+  const hc = onValue(c, snap => { cleared = snap.val() || ''; emit() }, () => { cleared = ''; emit() })
+  return () => { off(r, 'value', handler); off(c, 'value', hc) }
 }
 
 export async function sendStudentMessage(uid, text, mid) {
@@ -720,9 +737,8 @@ export async function markDirectChatRead(uid, mid) {
 }
 
 export async function clearStudentChat(uid, mid) {
-  await remove(iRef(chatPath(uid, mid)))
-  await set(iRef(`${metaPath(uid, mid)}/unreadForStudent`), 0)
-  await set(iRef(`${metaPath(uid, mid)}/unreadForAdmin`), 0)
+  const last = Object.keys((await get(iRef(chatPath(uid, mid)))).val() || {}).sort().pop()
+  await update(iRef(metaPath(uid, mid)), { ...(last ? { clearedKey: last } : {}), unreadForStudent: 0 })
 }
 
 export function subscribeDirectUnread(uid, callback, mid) {
