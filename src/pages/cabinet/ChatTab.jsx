@@ -81,7 +81,7 @@ function DirectChat({ user, profile, mid, title }) {
   return (
     <div className="chat-inner">
       {ToastEl}
-      <div className="chat-header">
+      <div className={`chat-header${clearPending ? " chat-header--clear" : ""}`}>
         <div className="chat-instructor-avatar">{who?.photo ? <img src={who.photo} alt=""/> : <MetalIcon name="user" size={34}/>}</div>
         <div className="chat-instructor-info">
           <div className="chat-instructor-name">{title || who?.name || (salonOn ? "Салон" : "Майстер")}</div>
@@ -97,6 +97,7 @@ function DirectChat({ user, profile, mid, title }) {
             <button className="chat-more-btn" onClick={handleClear} aria-label="Очистити чат" title="Очистити чат">⋯</button>
           )
         )}
+        {clearPending && messages.length > 0 && <div className="chat-clear-note">Зникне лише у вас</div>}
       </div>
 
       <div className="chat-messages">

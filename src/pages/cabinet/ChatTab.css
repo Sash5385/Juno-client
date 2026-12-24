@@ -21,6 +21,9 @@
 .chat-instructor-status { font-size: var(--fs-xs); color: var(--dim); margin-top: 2px; }
 .chat-more-btn { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-md); border: 1px solid var(--glass-bd); background: var(--glass-hi); color: var(--text); font-size: var(--fs-lg); line-height: 1; cursor: pointer; }
 .chat-clear-pair { display: flex; gap: var(--sp-2); flex-shrink: 0; }
+.chat-header--clear { flex-wrap: wrap; row-gap: var(--sp-1); }
+.chat-header--clear .chat-instructor-status { display: none; }
+.chat-clear-note { flex-basis: 100%; text-align: right; font-size: var(--fs-xs); color: var(--dim); }
 
 /* Повідомлення */
 .chat-messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-1) 0; }
