@@ -17,9 +17,10 @@ import { useToast } from '../../hooks/useToast'
 import './BookTab.css'
 import { money } from '../../currency'
 import { salonMs, salonNow } from '../../tz'
+import { lunchForDate, tooCloseBooking } from '../../utils/bookingLimits'
 import { MetalIcon } from '../../MetalIcon'
 import PhotoViewer from './PhotoViewer'
-import { durText, durClock, minutesText, minutesAcc } from '../../utils/units.js'
+import { durText, durClock, minutesText, minutesAcc, daysText } from '../../utils/units.js'
 
 // Майстер ще не створив послуг — одна нейтральна «Запис» на годину (без кроку вибору послуги)
 const FALLBACK_SERVICES = [
@@ -227,14 +228,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     : applyDiscount(lessonBase(hours) + surcharge, hours)
 
   function getLunchForDate(date) {
-    if (!date) return { lunchEnabled: adminSettings.lunchEnabled, lunchStart: adminSettings.lunchStart || 12, lunchEnd: adminSettings.lunchEnd || 13 }
-    const dateStr = formatDateYMD(date)
-    const ov = (adminSettings.dateOverrides || []).find(o => o.date === dateStr)
-    if (ov && ov.type !== 'closed') return { lunchEnabled: ov.lunchEnabled ?? adminSettings.lunchEnabled, lunchStart: ov.lunchStart ?? adminSettings.lunchStart ?? 12, lunchEnd: ov.lunchEnd ?? adminSettings.lunchEnd ?? 13 }
-    const dow = (date.getDay() + 6) % 7
-    const ws = (adminSettings.weekSchedule || [])[dow]
-    if (ws) return { lunchEnabled: ws.lunchEnabled ?? true, lunchStart: ws.lunchStart ?? 12, lunchEnd: ws.lunchEnd ?? 13 }
-    return { lunchEnabled: adminSettings.lunchEnabled, lunchStart: adminSettings.lunchStart || 12, lunchEnd: adminSettings.lunchEnd || 13 }
+    return lunchForDate(adminSettings, date)
   }
 
   function isBlockedByLunch(slotTime, durHours) {
@@ -389,6 +383,14 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
 
   const days = useMemo(() => getMonthGrid(viewMonth.getFullYear(), viewMonth.getMonth()), [viewMonth])
 
+  // «Пауза між записами клієнта» (Налаштування → Обмеження); майстер може зняти її для окремого клієнта
+  const pauseBlocks = (dateStr) => {
+    const days = profile?.noIntervalLimit ? 0 : adminSettings.minBookingIntervalDays
+    const near = tooCloseBooking(bookingsData?.bookings, dateStr, days)
+    if (near) showToast(`Між записами має бути щонайменше ${daysText(days)}. Ви вже записані на ${near.date.slice(8)}.${near.date.slice(5, 7)}.`)
+    return !!near
+  }
+
   const handleSlotClick = (slot) => {
     // Особиста подія майстра: у чергу на неї ставати не можна
     if (slot.personal) return
@@ -411,6 +413,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       setDialogSlot({ ...slot, queueCount: q?.count || 0 })
       return
     }
+    if (pauseBlocks(formatDateYMD(selectedDate))) return
     // Повторний тап на вже обраний слот — знімає його з вибору.
     if (slot.time === selectedTime) {
       if (selectedTime2) { setSelectedTime(selectedTime2); setSelectedTime2(null) }
@@ -488,6 +491,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       return
     }
     const dateStr = formatDateYMD(selectedDate)
+    if (pauseBlocks(dateStr)) return
     if (overlapsMyBooking(dateStr, startTime, durationHours)) {
       showToast('Ви вже записані на цей час')
       return
@@ -518,36 +522,16 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         : lessonPrice(baseHours, surcharge))) + addonTot.price
       const currentSlot = slots[`slot${startTime.replace(':', '')}`]
       const isOfferedToMe = !!currentSlot?.offeredTo?.[me?.uid]
-      // Атомарно займаємо весь діапазон (перша година вже зарезервована
-      // саме для мене через чергу — атомарно займаємо лише решту, якщо
-      // бронювання довше 1 год)
+      // Атомарно займаємо весь діапазон
       // Групова послуга: приєднуємось до наявної групи (слоти вже зайняті) або створюємо нову
       const joiningGroup = isGroup && canJoinGroup(groupSeats[seatTimeKey(startTime)], selectedService.id)
       if (joiningGroup) {
         // слоти групи вже зайняті — потрібне лише місце (займається нижче)
-      } else if (!isOfferedToMe) {
+      } else {
+        // Пропозицію з черги можуть мати кілька клієнтів (режим «Розсилка», прострочені запрошення) — теж займаємо атомарно
         const claimed = await claimSlot(dateStr, startTime, durationHours, adminSettings.interval || 30, bufferMin)
         if (!claimed) {
           showToast('Цей слот щойно зайняли. Оберіть інший час.')
-          setSubmitting(false)
-          return
-        }
-      } else if (durationHours > 1) {
-        const nextMin = bookStartMin + 60
-        const nextTime = `${String(Math.floor(nextMin / 60)).padStart(2, '0')}:${String(nextMin % 60).padStart(2, '0')}`
-        const claimed = await claimSlot(dateStr, nextTime, durationHours - 1, adminSettings.interval || 30, bufferMin)
-        if (!claimed) {
-          showToast('Наступна година щойно зайнята. Оберіть коротшу тривалість або інший час.')
-          setSubmitting(false)
-          return
-        }
-      } else if (bufferMin > 0) {
-        // Перший слот уже зарезервований для мене; займаємо лише перерву після запису
-        const endMin = bookStartMin + Math.round(durationHours * 60)
-        const endTime = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`
-        const claimed = await claimSlot(dateStr, endTime, 0, adminSettings.interval || 30, bufferMin)
-        if (!claimed) {
-          showToast('Час одразу після запису щойно зайняли. Оберіть інший час.')
           setSubmitting(false)
           return
         }

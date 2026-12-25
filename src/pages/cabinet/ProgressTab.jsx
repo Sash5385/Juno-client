@@ -2,13 +2,14 @@ import { useMemo } from "react";
 import "./ProgressTab.css";
 import { money } from '../../currency'
 import { salonNow } from '../../tz'
+import { lessonEndMs } from '../../hooks/useBookings'
 import { MetalIcon } from '../../MetalIcon'
 
 export default function ProgressTab({ user, profile, bookingsData }) {
   const { bookings } = bookingsData || { bookings: [] };
 
   const completed = useMemo(
-    () => bookings.filter(b => b.status === "confirmed" && new Date(b.date) < new Date()),
+    () => bookings.filter(b => b.status === "confirmed" && lessonEndMs(b) <= Date.now()),
     [bookings]
   );
 

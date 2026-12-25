@@ -140,7 +140,7 @@ export async function getUserProfile(uid) {
   if (!snap.exists()) { _blocked = false; return null }
   const data = snap.val()
   _blocked = !!data.blocked
-  return { ...(data.profile || {}), isVip: data.isVip || false, discount: data.discount || 0, customPrice: data.customPrice ?? null, lessonBalance: data.lessonBalance || 0 }
+  return { ...(data.profile || {}), isVip: data.isVip || false, discount: data.discount || 0, customPrice: data.customPrice ?? null, noIntervalLimit: data.noIntervalLimit === true, lessonBalance: data.lessonBalance || 0 }
 }
 
 // Поля, які змінює майстер (знижка, індивідуальна ціна, VIP, блок…): getUserProfile читає їх лише при вході,
@@ -151,7 +151,7 @@ export function subscribeUserAdminFields(uid, callback) {
     const data = snap.val()
     if (!data) return
     _blocked = !!data.blocked
-    callback({ isVip: data.isVip || false, discount: data.discount || 0, customPrice: data.customPrice ?? null, lessonBalance: data.lessonBalance || 0 })
+    callback({ isVip: data.isVip || false, discount: data.discount || 0, customPrice: data.customPrice ?? null, noIntervalLimit: data.noIntervalLimit === true, lessonBalance: data.lessonBalance || 0 })
   }, () => {})
   return () => off(r, 'value', handler)
 }
@@ -203,7 +203,7 @@ export async function getUpcomingFreeSlots(limit = 6) {
     const slotsObj = all[date]
     if (!slotsObj) continue
     const times = Object.entries(slotsObj)
-      .filter(([key, s]) => /^slot\d{4}$/.test(key) && s && s.available !== false && !s.adminBlocked)
+      .filter(([key, s]) => /^slot\d{4}$/.test(key) && s && s.available !== false && !s.adminBlocked && !offeredToOther(s, auth.currentUser?.uid))
       .map(([key]) => `${key.slice(4, 6)}:${key.slice(6, 8)}`)
       .filter(time => {
         if (date !== todayYMD) return true
@@ -245,10 +245,20 @@ export function subscribeMonthAvailability(year, month, callback) {
   return () => off(r, 'value', handler)
 }
 
+// Слот запропоновано з черги іншому клієнту, і його 30 хвилин ще йдуть — для решти слот зайнятий
+const offeredToOther = (slot, uid) => {
+  const offers = slot?.offeredTo && typeof slot.offeredTo === 'object' ? slot.offeredTo : {}
+  return !offers[uid] && Object.values(offers).some(o => (o?.until || 0) > Date.now())
+}
+const maskOffered = (slots) => {
+  const uid = auth.currentUser?.uid
+  return Object.fromEntries(Object.entries(slots).map(([k, s]) => [k, offeredToOther(s, uid) ? { ...s, available: false } : s]))
+}
+
 export function subscribeSlotsForDate(date, callback) {
   const r = iRef(`${slotsRoot()}/${date}`)
   const handler = onValue(r, snap => {
-    callback(maskSlotsIfBlocked(snap.exists() ? snap.val() : {}))
+    callback(maskSlotsIfBlocked(maskOffered(snap.exists() ? snap.val() : {})))
   })
   return () => off(r, 'value', handler)
 }
@@ -500,10 +510,10 @@ export async function joinGroupSeat(date, time, serviceId, capacity, bookingId, 
 // bufferMin — перерва після запису: слоти за записом теж займаються, але «м'яко»: лише наявні, не закриті майстром
 // і не зарезервовані для іншого. Якщо такий слот уже зайнятий записом — діапазон не береться (перерва потрібна).
 // Сторож лише на «завис»: false (слот зайняли) — звичайна відповідь, її показує інтерфейс
-export function claimSlot(date, startTime, durationHours = 1, intervalMin = 30, bufferMin = 0) {
-  return guardAction('Займаємо час', claimSlotRaw(date, startTime, durationHours, intervalMin, bufferMin), () => true, { details: `${date} ${startTime}` })
+export function claimSlot(date, startTime, durationHours = 1, intervalMin = 30, bufferMin = 0, master = _master) {
+  return guardAction('Займаємо час', claimSlotRaw(date, startTime, durationHours, intervalMin, bufferMin, master), () => true, { details: `${date} ${startTime}` })
 }
-async function claimSlotRaw(date, startTime, durationHours, intervalMin, bufferMin) {
+async function claimSlotRaw(date, startTime, durationHours, intervalMin, bufferMin, master) {
   if (_blocked) return false
   const uid = auth.currentUser?.uid || null
   const [h, m] = startTime.split(':').map(Number)
@@ -511,7 +521,7 @@ async function claimSlotRaw(date, startTime, durationHours, intervalMin, bufferM
   const mainEnd = startMin + durationHours * 60
   const endMin = mainEnd + (bufferMin > 0 ? bufferMin : 0)
   const claimedIds = []
-  const root = slotsRoot() // фіксуємо корінь на час спроби: майстра можуть переключити посеред claim
+  const root = slotsRoot(master) // фіксуємо корінь на час спроби: майстра можуть переключити посеред claim
   for (let min = startMin; min < endMin; min += intervalMin) {
     const slotH = String(Math.floor(min / 60)).padStart(2, '0')
     const slotM = String(min % 60).padStart(2, '0')
@@ -529,9 +539,9 @@ async function claimSlotRaw(date, startTime, durationHours, intervalMin, bufferM
           // виклик зі справжнім значенням (якщо слота справді немає — запис null відхилять правила, це ловить catch нижче).
           if (!current) return current
           const reservedForOther = current.reservedFor && current.reservedFor !== uid && (current.reservedUntil || 0) > Date.now()
-          if (current.adminBlocked || reservedForOther) { skipSoft = true; return undefined }
+          if (current.adminBlocked || reservedForOther || offeredToOther(current, uid)) { skipSoft = true; return undefined }
         }
-        if (current && current.available === false) {
+        if (current && (current.available === false || offeredToOther(current, uid))) {
           return undefined // вже зайнятий — скасувати транзакцію
         }
         // Документа не було (current === null) — він існує лише під цей запис: phantom,
@@ -599,6 +609,11 @@ export async function claimQueueOffer(uid, slotKey, offer, profile) {
   const entry = entrySnap.val()
   if (!entry) throw new Error('Queue entry not found')
   const durationHours = entry.durationHours || 1
+  // Запрошених може бути кілька (режим «Розсилка») — час дістається першому, хто його зайняв
+  if (!(await claimSlot(offer.date, offer.time, durationHours, 30, entry.bufferMin || 0, master))) {
+    await clearQueueOffer(uid, slotKey).catch(() => {})
+    throw new Error('Цей слот щойно зайняли. Оберіть інший час.')
+  }
   await createBooking(uid, {
     date: offer.date,
     time: offer.time,
@@ -612,7 +627,6 @@ export async function claimQueueOffer(uid, slotKey, offer, profile) {
     studentName: entry.name || profile?.name || '',
     phone: entry.phone || profile?.phone || '',
   })
-  await markSlotsUnavailable(offer.date, offer.time, durationHours, 30, master)
   await claimReservedSlot(offer.date, offer.time, uid, master)
   await clearQueueOffer(uid, slotKey)
 }

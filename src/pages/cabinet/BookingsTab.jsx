@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useToast } from '../../hooks/useToast'
 import { useBackClose } from '../../hooks/useBackButton'
 import { dueLabel } from '../../utils/prepay'
-import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews, getCalToken } from '../../firebase/db'
+import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews, getCalToken, getCurrentIid, subscribeMasterSettings } from '../../firebase/db'
 import { formatDurHours } from '../../utils/format'
 import { normAddons, addonsLabel, bufferOf, rangeTaken } from '../../addons'
 import { parseYMD, getMonthShort, getMonthGen, getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay } from '../../utils/date'
@@ -14,6 +14,8 @@ import './BookingsTab.css'
 import './BookTab.css'
 import { money } from '../../currency'
 import { salonMs, salonNow } from '../../tz'
+import { mergeMasterSchedule } from '../../masterSettings'
+import { lunchForDate, isOffDay, tooCloseBooking } from '../../utils/bookingLimits'
 import { MetalIcon } from '../../MetalIcon'
 import { hoursText, hoursAcc, minutesText, daysText } from '../../utils/units.js'
 
@@ -48,7 +50,7 @@ function lessonCountdown(b) {
 }
 
 // ─── RESCHEDULE MODAL ────────────────────────────────────────────
-function RescheduleModal({ booking, user, profile, onClose, onDone }) {
+function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) {
   // Салон: перенос лишається в календарі ТОГО Ж майстра, у якого запис. Корінь слотів перемикаємо до підписок і повертаємо при закритті.
   const [prevMaster] = useState(() => { const p = getClientMaster(); setClientMaster(booking.masterId || null); return p })
   useEffect(() => () => setClientMaster(prevMaster), [prevMaster])
@@ -62,7 +64,12 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
   const [selectedTime, setSelectedTime] = useState(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [adminSettings, setAdminSettings] = useState({ lunchEnabled: true, lunchStart: 12, lunchEnd: 13 })
+  const [adminSettingsRaw, setAdminSettings] = useState({ lunchEnabled: true, lunchStart: 12, lunchEnd: 13 })
+  // Салон: власний графік майстра (обід, вихідні) — поверх налаштувань салону, як і при новому записі
+  const [masterMs, setMasterMs] = useState(null)
+  useEffect(() => (booking.masterId && booking.masterId !== getCurrentIid() ? subscribeMasterSettings(booking.masterId, setMasterMs) : undefined), [booking.masterId])
+  const adminSettings = useMemo(() => mergeMasterSchedule(adminSettingsRaw, masterMs), [adminSettingsRaw, masterMs])
+  const isPrivateStudent = profile?.studentType === 'private'
   const [monthAvail, setMonthAvail] = useState({})
 
   const durationHours = booking.durationHours || 1
@@ -80,7 +87,8 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
   }, [viewMonth])
 
   useEffect(() => {
-    if (!selectedDate) { setSlots({}); setSelectedTime(null); return }
+    setSelectedTime(null) // час, обраний для іншого дня, тут може бути зайнятий або закритий
+    if (!selectedDate) { setSlots({}); return }
     setLoading(true)
     const unsub = subscribeSlotsForDate(formatDateYMD(selectedDate), data => {
       setSlots(data || {})
@@ -90,11 +98,12 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
   }, [selectedDate])
 
   function isBlockedByLunch(time) {
-    if (!adminSettings.lunchEnabled) return false
+    const { lunchEnabled, lunchStart, lunchEnd } = lunchForDate(adminSettings, selectedDate)
+    if (!lunchEnabled || isOffDay(adminSettings, selectedDate)) return false
     const [h, m] = time.split(':').map(Number)
     const startMin = h * 60 + m
     const endMin = startMin + durationHours * 60
-    return startMin < adminSettings.lunchEnd * 60 && endMin > adminSettings.lunchStart * 60
+    return startMin < lunchEnd * 60 && endMin > lunchStart * 60
   }
 
   function wouldOverlap(time) {
@@ -112,24 +121,32 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
   }
 
   const slotsList = useMemo(() => Object.values(slots)
-    .filter(s => (s.time || '').endsWith(':00'))
+    .filter(s => s.time && !s.personal && !(s.adminBlocked && s.available !== false))
     .filter(s => !s.vipOnly || isVipStudent)
+    .filter(s => !s.privateOnly || isPrivateStudent)
+    // Ті самі обмеження, що й для нового запису: не в минулому і не пізніше ніж за N годин до початку
+    .filter(s => selectedDate && salonMs(formatDateYMD(selectedDate), s.time) > Date.now() + (adminSettings.bookCutoffHours || 0) * 3600000)
     .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
     .map(s => ({
       ...s,
-      lunchBlocked: isBlockedByLunch(s.time),
+      lunchBlocked: !s.lunchOverride && isBlockedByLunch(s.time),
       overlapBlocked: s.available !== false && wouldOverlap(s.time),
     }))
     .filter(s => !s.lunchBlocked)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  , [slots, adminSettings, durationHours, isVipStudent])
+  , [slots, adminSettings, durationHours, isVipStudent, isPrivateStudent, selectedDate])
 
+  // Горизонт розкладу — як у новому записі
+  const maxDate = new Date(today); maxDate.setDate(maxDate.getDate() + (isPrivateStudent ? (adminSettings.calendarOpenDays ?? 30) : (adminSettings.schoolCalendarOpenDays ?? 14)))
   const days = useMemo(() => getMonthGrid(viewMonth.getFullYear(), viewMonth.getMonth()), [viewMonth])
 
   const handleConfirm = async () => {
     if (!selectedDate || !selectedTime) return
     // Той самий день дозволено, але не той самий час
     if (formatDateYMD(selectedDate) === booking.date && selectedTime === booking.time) return
+    const pauseDays = profile?.noIntervalLimit ? 0 : adminSettings.minBookingIntervalDays
+    const near = tooCloseBooking(bookings, formatDateYMD(selectedDate), pauseDays, booking.id)
+    if (near) { showModalToast(`Між записами має бути щонайменше ${daysText(pauseDays)}. Ви вже записані на ${near.date.slice(8)}.${near.date.slice(5, 7)}.`); return }
     setSaving(true)
     try {
       const newDate = formatDateYMD(selectedDate)
@@ -168,9 +185,8 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
         setSaving(false)
         return
       }
-      // 2. Скасовуємо старий запис (відновлює старі слоти)
-      await cancelBooking(user.uid, booking.id, { isReschedule: true })
-      // 3. Створюємо новий
+      // 2. Спершу створюємо новий запис і лише потім скасовуємо старий: якщо зв'язок обірветься посередині,
+      //    клієнт не лишиться зовсім без запису
       await createBooking(user.uid, {
         date: newDate,
         time: selectedTime,
@@ -193,6 +209,8 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
         masterId: booking.masterId || undefined,
         rescheduledFrom: `${booking.date} ${booking.time}`,
       })
+      // 3. Скасовуємо старий (відновлює старі слоти)
+      await cancelBooking(user.uid, booking.id, { isReschedule: true })
       onDone()
     } catch (e) {
       showModalToast('Помилка: ' + e.message)
@@ -226,7 +244,7 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
           <div className="cal-days">
             {days.map((d, i) => {
               if (!d) return <div key={i} className="cal-day empty" />
-              const disabled = isPast(d)
+              const disabled = isPast(d) || d > maxDate
               const isToday = isSameDay(d, today)
               const selected = selectedDate && isSameDay(d, selectedDate)
               const dateStr = formatDateYMD(d)
@@ -341,6 +359,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
   useEffect(() => { getAdminSettings().then(s => setAdminCfg(s)).catch(() => {}) }, [])
   const cancelCutoff = adminCfg.bookCutoffHours ?? 24
   const cancelAllowed = adminCfg.studentCanCancel !== false
+  const rescheduleAllowed = adminCfg.studentCanReschedule !== false // окремий дозвіл від скасування
   const totalDebt = useMemo(
     () => completed.filter(b => b.status === 'confirmed' && !b.isPaid && b.price > 0).reduce((s, b) => s + (b.price || 0), 0),
     [completed]
@@ -532,7 +551,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
         </div>
         {!isPast && b.status !== 'cancelled' && (
           <div className="booking-actions">
-            {!licenseReadOnly && !b.groupKey && <button className="action-btn action-btn--metal" title="Перенести" aria-label="Перенести" onClick={() => { if (cancelLocked) { showToast(`Перенести запис можна не пізніше ніж за ${hoursAcc(cancelCutoff)} до початку. Зверніться до майстра.`, 'error'); return } setRescheduleBooking(b) }}><MetalIcon name="swap" size={20}/><span className="act-cap">Перенести</span></button>}
+            {!licenseReadOnly && !b.groupKey && rescheduleAllowed && <button className="action-btn action-btn--metal" title="Перенести" aria-label="Перенести" onClick={() => { if (hoursUntilLesson(b) < cancelCutoff) { showToast(`Перенести запис можна не пізніше ніж за ${hoursAcc(cancelCutoff)} до початку. Зверніться до майстра.`, 'error'); return } setRescheduleBooking(b) }}><MetalIcon name="swap" size={20}/><span className="act-cap">Перенести</span></button>}
             {cancelConfirmId === b.id ? (
               <>
                 <button className="action-btn action-btn--danger" onClick={() => handleCancel(b)}>Так</button>
@@ -623,6 +642,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
 
       {rescheduleBooking && (
         <RescheduleModal
+          bookings={bookingsData.bookings}
           booking={rescheduleBooking}
           user={user}
           profile={profile}
