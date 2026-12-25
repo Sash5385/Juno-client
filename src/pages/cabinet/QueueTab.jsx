@@ -3,11 +3,12 @@ import { subscribeUserQueue, leaveQueue, claimQueueOffer, declineQueueOffer } fr
 import { formatDateLabel, parseYMD } from '../../utils/date'
 import { useToast } from '../../hooks/useToast'
 import './NotifTab.css'
+import { salonNow } from '../../tz'
 import { MetalIcon } from '../../MetalIcon'
 
 function formatSlotDate(dateStr) {
   try {
-    const today = new Date(); today.setHours(0,0,0,0)
+    const today = salonNow(); today.setHours(0,0,0,0)
     const d = parseYMD(dateStr)
     d.setHours(0,0,0,0)
     const diff = Math.round((d - today) / 86400000)
@@ -99,7 +100,7 @@ export default function QueueTab({ user, profile }) {
               <div className="fg-grow">
                 <div className="fg-h2">{formatSlotDate(slot.date)}</div>
                 <div className="fg-muted">
-                  {`${slot.time}${(() => { try { const d = parseYMD(slot.date); const diff = Math.round((d.setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / 86400000); return diff <= 1 ? ` · ${formatDateLabel(parseYMD(slot.date))}` : '' } catch { return '' } })()}`}
+                  {`${slot.time}${(() => { try { const d = parseYMD(slot.date); const diff = Math.round((d.setHours(0,0,0,0) - salonNow().setHours(0,0,0,0)) / 86400000); return diff <= 1 ? ` · ${formatDateLabel(parseYMD(slot.date))}` : '' } catch { return '' } })()}`}
                 </div>
               </div>
               {isOffered ? (

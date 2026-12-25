@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { parseYMD } from '../utils/date'
+import { getTz, salonMs } from '../tz'
 import { subscribeMyBookings, getConfirmedSchoolHours, getCompletedHours } from '../firebase/db'
 
 // Кінець запису (мс): початок + тривалість (за замовчуванням 1 год). Без часу — кінець доби цієї дати.
 export function lessonEndMs(b) {
   if (!b?.date) return Infinity
-  const d = parseYMD(b.date)
-  if (!b.time) { d.setHours(23, 59, 59, 999); return d.getTime() }
-  const [h, m] = b.time.split(':').map(Number)
-  d.setHours(h, m || 0, 0, 0)
-  return d.getTime() + (Number(b.durationHours) || 1) * 3600000
+  if (!b.time) return salonMs(b.date, '23:59') + 59999
+  return salonMs(b.date, b.time) + (Number(b.durationHours) || 1) * 3600000
 }
 
 export function useBookings(uid, profile) {
@@ -46,6 +43,7 @@ export function useBookings(uid, profile) {
   const schoolHours = getConfirmedSchoolHours(bookings)
   const completedHours = getCompletedHours(bookings)
   // Майбутні — ті, що ще не закінчились (за часом, а не лише за датою); решта — історія, найновіші першими
+  const tz = getTz()
   const { upcoming, completed } = useMemo(() => {
     const now = Date.now()
     const up = bookings.filter(b => b.status !== 'cancelled' && lessonEndMs(b) > now)
@@ -54,7 +52,7 @@ export function useBookings(uid, profile) {
       .sort((a, b) => new Date(`${b.date}T${b.time || '00:00'}`) - new Date(`${a.date}T${a.time || '00:00'}`))
     return { upcoming: up, completed: done }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookings, tick])
+  }, [bookings, tick, tz])
 
   return {
     bookings,

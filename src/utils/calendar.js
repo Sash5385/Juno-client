@@ -1,3 +1,5 @@
+import { getTz, salonMs } from '../tz.js'
+
 function fmt(date, time, durationHours) {
   const [y, mo, d] = date.split('-')
   const [h, m] = time.split(':').map(Number)
@@ -17,24 +19,25 @@ export function googleCalendarLink(booking) {
     text: serviceName || 'Запис',
     dates: `${startStr}/${endStr}`,
     details: 'Juno — запис з майстром',
-    ctz: 'Europe/Kyiv',
+    ctz: getTz(),
   })
   return `https://calendar.google.com/calendar/r/eventedit?${params}`
 }
 
 export function downloadICS(booking) {
   const { date, time, durationHours = 1, serviceName, id } = booking
-  const { startStr, endStr } = fmt(date, time, durationHours)
+  const start = salonMs(date, time)
+  const utc = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Juno//Juno//UK',
     'BEGIN:VEVENT',
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
-    // Час «плаваючий» (без TZID): календар телефону сам трактує його у місцевому часі.
-    // TZID=Europe/Kyiv без блоку VTIMEZONE багато календарів відкидають або зсувають.
-    `DTSTART:${startStr}`,
-    `DTEND:${endStr}`,
+    // Час — в UTC (Z): календар сам покаже його за поясом телефону. TZID без блоку VTIMEZONE
+    // багато календарів відкидають або зсувають, а «плаваючий» час зсувався б у клієнта з іншого поясу.
+    `DTSTART:${utc(start)}`,
+    `DTEND:${utc(start + durationHours * 3600000)}`,
     `SUMMARY:${serviceName || 'Запис'}`,
     'DESCRIPTION:Juno — запис з майстром',
     `UID:${id || date + time.replace(':', '')}@drivepad`,

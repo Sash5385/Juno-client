@@ -16,6 +16,7 @@ import { normAddons, pickAddons, addonsTotals, addonsSnapshot, addonsLabel, buff
 import { useToast } from '../../hooks/useToast'
 import './BookTab.css'
 import { money } from '../../currency'
+import { salonMs, salonNow } from '../../tz'
 import { MetalIcon } from '../../MetalIcon'
 import PhotoViewer from './PhotoViewer'
 import { durText, durClock, minutesText, minutesAcc } from '../../utils/units.js'
@@ -88,14 +89,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   const [intakeOpen, setIntakeOpen] = useState(false)
   const [intakeAnswers, setIntakeAnswers] = useState({})
   const [intakeBusy, setIntakeBusy] = useState(false)
-  const [today, setToday] = useState(() => { const d = new Date(); d.setHours(0,0,0,0); return d })
-  // Застосунок відкритий через північ — «сьогодні» в календарі має зсунутись
-  useEffect(() => {
-    const check = () => setToday(t => { const d = new Date(); d.setHours(0,0,0,0); return +d === +t ? t : d })
-    const id = setInterval(check, 30000)
-    document.addEventListener('visibilitychange', check)
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', check) }
-  }, [])
+  const [today, setToday] = useState(() => { const d = salonNow(); d.setHours(0,0,0,0); return d })
   const [viewMonth, setViewMonth] = useState(() => {
     if (notifParams?.date) {
       const d = new Date(notifParams.date + 'T12:00:00')
@@ -124,6 +118,14 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   }, [selectedDate])
   const [adminSettingsRaw, setAdminSettings] = useState({ lunchEnabled: true, lunchStart: 12, lunchEnd: 13 })
   const adminSettings = useMemo(() => mergeMasterSchedule(adminSettingsRaw, masterMs), [adminSettingsRaw, masterMs])
+  // Застосунок відкритий через північ — «сьогодні» в календарі має зсунутись
+  useEffect(() => {
+    const check = () => setToday(t => { const d = salonNow(); d.setHours(0,0,0,0); return +d === +t ? t : d })
+    check() // пояс салону приходить разом із налаштуваннями
+    const id = setInterval(check, 30000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', check) }
+  }, [adminSettings])
   const [monthAvail, setMonthAvail] = useState({})
   const timeSectionRef = useRef(null)
   const ctaSectionRef = useRef(null)
@@ -481,7 +483,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     const slotDt = new Date(selectedDate)
     const [slotH, slotM] = startTime.split(':').map(Number)
     slotDt.setHours(slotH, slotM, 0, 0)
-    if (slotDt <= new Date()) {
+    if (slotDt <= salonNow()) {
       showToast('Не можна записатись на минулий час')
       return
     }
@@ -590,7 +592,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       setSelectedTime(null)
       setSelectedTime2(null)
       setSuccessData({ type: 'booking', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: startTime, service: selectedService, surcharge, durationHours, baseHours, price: totalPrice, addons: chosenAddons, addonsPrice: addonTot.price, packageName: pkgOn ? pkgAvail.name : null, pending: !!adminSettings.pendingEnabled,
-        prepay: (prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice)) ? { amount: prepayAmount(totalPrice), due: payDueAt(Date.now(), new Date(`${dateStr}T${startTime}:00`).getTime()), link: adminSettings.prepayLink } : null })
+        prepay: (prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice)) ? { amount: prepayAmount(totalPrice), due: payDueAt(Date.now(), salonMs(dateStr, startTime)), link: adminSettings.prepayLink } : null })
     } catch (e) {
       showToast('Помилка: ' + e.message)
     } finally {
@@ -603,7 +605,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     const slotDt = new Date(selectedDate)
     const [slotH, slotM] = (dialogSlot.time || '0:0').split(':').map(Number)
     slotDt.setHours(slotH, slotM, 0, 0)
-    if (slotDt <= new Date()) {
+    if (slotDt <= salonNow()) {
       setDialogSlot(null)
       showToast('Не можна стати в чергу на минулий час')
       return
@@ -710,7 +712,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
             const [h, m] = (slot.time || '0:0').split(':').map(Number)
             const slotDt = new Date(selectedDate)
             slotDt.setHours(h, m, 0, 0)
-            vipBlocked = Date.now() + 48 * 60 * 60 * 1000 < slotDt.getTime()
+            vipBlocked = +salonNow() + 48 * 60 * 60 * 1000 < slotDt.getTime()
           } else {
             vipBlocked = true
           }
@@ -765,7 +767,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
             if (!hrs || !selectedDate) return false
             const slotDt = new Date(selectedDate)
             slotDt.setHours(th, tm, 0, 0)
-            return Date.now() + hrs * 60 * 60 * 1000 > slotDt.getTime()
+            return +salonNow() + hrs * 60 * 60 * 1000 > slotDt.getTime()
           })(),
           isMyBooked:     overlapsMyBooking(dateStr, slot.time, needHours),
           isExactlyMine,
@@ -795,17 +797,17 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         return (h * 60 + m - curMin) % 60 === 0
       })
       .filter(slot => {
-        if (!selectedDate || !isSameDay(selectedDate, new Date())) return true
+        if (!selectedDate || !isSameDay(selectedDate, salonNow())) return true
         const [h, m] = (slot.time || '0:0').split(':').map(Number)
         const slotDt = new Date(selectedDate)
         slotDt.setHours(h, m, 0, 0)
-        return slotDt > new Date()
+        return slotDt > salonNow()
       })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slots, baseDurationHours, adminSettings, profile?.isVip, profile?.discount, profile?.customPrice, selectedDate, selectedService, addonIds, pkgOn, groupSeats, bookingsData.upcoming])
 
   const nextLesson = useMemo(() => {
-    const now = Date.now()
+    const now = +salonNow()
     return (bookingsData?.upcoming || [])
       .filter(b => b.status !== 'cancelled' && b.date && b.time)
       .map(b => {
@@ -820,12 +822,12 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
 
   const nextLessonLabel = useMemo(() => {
     if (!nextLesson) return null
-    const ms = nextLesson._ts - Date.now()
+    const ms = nextLesson._ts - salonNow()
     const hours = ms / 3600000
     if (hours < 1) return `через ${minutesAcc(Math.ceil(ms / 60000))}`
     // «сьогодні/завтра» — за календарним днем, а не за кількістю годин до запису
     const dayStart = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime() }
-    const dayDiff = Math.round((dayStart(nextLesson._ts) - dayStart(Date.now())) / 86400000)
+    const dayDiff = Math.round((dayStart(nextLesson._ts) - dayStart(salonNow())) / 86400000)
     if (dayDiff === 0) return `сьогодні о ${nextLesson.time}`
     if (dayDiff === 1) return `завтра о ${nextLesson.time}`
     const d = new Date(nextLesson._ts)
@@ -1241,7 +1243,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
             {prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice) > 0 && (
               <div className="cab-box cab-box--gold">
                 <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="card" size={18}/>Передоплата 50%: <strong style={{color:'var(--text)'}}>{money(prepayAmount(totalPrice))}</strong></span>
-                <div style={{fontSize:'var(--fs-xs)', color:'var(--dim)'}}>{`Оплатіть до ${dueLabel(payDueAt(Date.now(), new Date(`${formatDateYMD(selectedDate)}T${ctaStart}:00`).getTime()))} — інакше запис зніметься`}</div>
+                <div style={{fontSize:'var(--fs-xs)', color:'var(--dim)'}}>{`Оплатіть до ${dueLabel(payDueAt(Date.now(), salonMs(formatDateYMD(selectedDate), ctaStart)))} — інакше запис зніметься`}</div>
               </div>
             )}
             <textarea

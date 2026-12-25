@@ -7,6 +7,7 @@ import { getAdminSettings, getApprovedReviews, getAdminServices, getUpcomingFree
 import { parseYMD, getDayName, getMonthShort, formatDateYMD } from '../utils/date'
 import './Landing.css'
 import { cur as curSym } from '../currency'
+import { salonNow } from '../tz'
 import { MetalIcon } from '../MetalIcon'
 import { durText } from '../utils/units.js'
 import { LEGAL_READY } from '../legal.js'
@@ -22,7 +23,7 @@ const colorOfService = (colorId) => SERVICE_COLORS[colorId] || SERVICE_COLORS.gr
 
 // Підпис дня для тизера найближчих вільних місць — "Сьогодні"/"Завтра"/скорочена назва дня.
 function slotDayLabel(dateStr) {
-  const today = new Date()
+  const today = salonNow()
   const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1)
   if (dateStr === formatDateYMD(today)) return 'Сьогодні'
   if (dateStr === formatDateYMD(tomorrow)) return 'Завтра'

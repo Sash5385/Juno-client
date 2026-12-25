@@ -4,6 +4,7 @@
 } from 'firebase/database'
 import { db, auth } from './config'
 import { DEMO } from '../demo/demoMode'
+import { salonNow, setTz } from '../tz'
 import { blockRangeUpdates, restoreRangeUpdates } from '../utils/slotRules'
 import { unabbrev } from '../utils/units.js'
 import { watchAction, guardAction } from '../watchdog.js'
@@ -188,7 +189,8 @@ export async function getSlotsForDate(date) {
 // без прив'язки до конкретного клієнта (маскування заблокованих тут не
 // потрібне: незалогінений відвідувач ще не має _blocked).
 export async function getUpcomingFreeSlots(limit = 6) {
-  const now = new Date()
+  await get(iRef('admin_settings/timeZone')).then(s => setTz(s.val())).catch(() => {}) // «сьогодні» — за часом салону
+  const now = salonNow()
   const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   // Лише дати від сьогодні (ключі YYYY-MM-DD), а не слоти за всю історію
   const snap = await get(query(iRef('timeslots'), orderByKey(), startAt(todayYMD)))
@@ -649,6 +651,7 @@ export async function declineQueueOffer(uid, slotKey, date, time) {
 // ─── ADMIN SETTINGS ──────────────────────────────────────────────
 export async function getAdminSettings() {
   const snap = await get(iRef('admin_settings'))
+  setTz(snap.val()?.timeZone)
   return snap.exists() ? snap.val() : { lunchEnabled: false, lunchStart: 12, lunchEnd: 13, workStart: 9, workEnd: 18, interval: 30 }
 }
 

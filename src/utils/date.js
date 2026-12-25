@@ -1,4 +1,5 @@
 import { WEEKDAYS_FULL } from './units.js'
+import { salonNow } from '../tz.js'
 const MONTHS_UA = [
   'Січень','Лютий','Березень','Квітень','Травень','Червень',
   'Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'
@@ -78,7 +79,7 @@ export function isSameDay(a, b) {
 }
 
 export function isPast(date) {
-  const today = new Date()
+  const today = salonNow()
   today.setHours(0,0,0,0)
   const d = new Date(date)
   d.setHours(0,0,0,0)

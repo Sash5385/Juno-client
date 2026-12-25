@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import "./ProgressTab.css";
 import { money } from '../../currency'
+import { salonNow } from '../../tz'
 import { MetalIcon } from '../../MetalIcon'
 
 export default function ProgressTab({ user, profile, bookingsData }) {
@@ -25,13 +26,13 @@ export default function ProgressTab({ user, profile, bookingsData }) {
   return (
     <div className="progress-tab">
       {(() => {
-        const today = new Date().toLocaleDateString('sv-SE'); // місцева дата, не UTC
+        const today = salonNow().toLocaleDateString('sv-SE'); // дата салону, не UTC
         const next = bookings
           .filter(b => b.status === 'confirmed' && b.date >= today)
           .sort((a,b) => a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||''))[0];
         if (!next) return null;
         const [,mm,dd] = next.date.split('-');
-        const tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate()+1);
+        const tomorrowDate = salonNow(); tomorrowDate.setDate(tomorrowDate.getDate()+1);
         const isToday = next.date === today;
         const isTomorrow = next.date === tomorrowDate.toLocaleDateString('sv-SE');
         const dayLabel = isToday ? 'Сьогодні' : isTomorrow ? 'Завтра' : `${parseInt(dd)}.${parseInt(mm)}`;

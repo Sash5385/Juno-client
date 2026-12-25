@@ -13,6 +13,7 @@ import { LicenseContext } from '../../hooks/useLicense'
 import './BookingsTab.css'
 import './BookTab.css'
 import { money } from '../../currency'
+import { salonMs, salonNow } from '../../tz'
 import { MetalIcon } from '../../MetalIcon'
 import { hoursText, hoursAcc, minutesText, daysText } from '../../utils/units.js'
 
@@ -25,27 +26,18 @@ const fmtLongDate = (d) => { const x = typeof d === 'string' ? parseYMD(d) : new
 
 function hoursUntilLesson(booking) {
   if (!booking?.date || !booking?.time) return Infinity
-  const [h, m] = booking.time.split(':').map(Number)
-  const d = parseYMD(booking.date)
-  d.setHours(h, m || 0, 0, 0)
-  return (d.getTime() - Date.now()) / 3600000
+  return (salonMs(booking.date, booking.time) - Date.now()) / 3600000
 }
 
 // Кінець запису (мс): початок + тривалість. Без дати/часу — нескінченність (не відкидаємо запис)
 function lessonEndMs(b) {
   if (!b?.date || !b?.time) return Infinity
-  const [h, m] = b.time.split(':').map(Number)
-  const d = parseYMD(b.date)
-  d.setHours(h, m || 0, 0, 0)
-  return d.getTime() + (b.durationHours || 1) * 3600000
+  return salonMs(b.date, b.time) + (b.durationHours || 1) * 3600000
 }
 
 function lessonCountdown(b) {
   if (!b?.date || !b?.time) return null
-  const [h, m] = b.time.split(':').map(Number)
-  const d = parseYMD(b.date)
-  d.setHours(h, m || 0, 0, 0)
-  const diff = d.getTime() - Date.now()
+  const diff = salonMs(b.date, b.time) - Date.now()
   if (diff <= 0) return null
   const days = Math.floor(diff / 86400000)
   const hrs = Math.floor((diff % 86400000) / 3600000)
@@ -63,7 +55,7 @@ function RescheduleModal({ booking, user, profile, onClose, onDone }) {
   useBackClose(true, onClose)
   const { showToast: showModalToast, ToastEl: ModalToastEl } = useToast()
   const isVipStudent = profile?.isVip === true
-  const [today] = useState(() => { const d = new Date(); d.setHours(0,0,0,0); return d })
+  const [today] = useState(() => { const d = salonNow(); d.setHours(0,0,0,0); return d })
   const [viewMonth, setViewMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const [selectedDate, setSelectedDate] = useState(null)
   const [slots, setSlots] = useState({})
