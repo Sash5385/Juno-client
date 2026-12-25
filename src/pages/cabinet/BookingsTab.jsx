@@ -415,7 +415,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
             {b.time}{endTime ? ` — ${endTime}` : ''}
           </div>
           <div className="booking-type">
-            {b.serviceName}{nameHasDur(b.serviceName, b.durationHours) ? null : <>{' · '}{formatDurHours(b.durationHours || 1)}</>}{' '}
+            {b.serviceName || 'Запис'}{nameHasDur(b.serviceName, b.durationHours) ? null : <>{' · '}{formatDurHours(b.durationHours || 1)}</>}{' '}
             {masterOf(b) && (
               <span className="booking-sub">· {masterOf(b).name}</span>
             )}
