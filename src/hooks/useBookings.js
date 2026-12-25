@@ -9,6 +9,9 @@ export function lessonEndMs(b) {
   return salonMs(b.date, b.time) + (Number(b.durationHours) || 1) * 3600000
 }
 
+// Борг, який записав майстер. Мітку знято (tagManual без «debt») — боргу немає, хоч сума в старих записах і лишилась
+export const debtOf = (b) => (b.status !== 'cancelled' && (!b.tagManual || b.tag === 'debt') && Number(b.debtAmount)) || 0
+
 export function useBookings(uid, profile) {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)

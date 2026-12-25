@@ -42,6 +42,16 @@ function DirectChat({ user, profile, mid, title }) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
+  // Відповідь майстра, що прийшла у відкритий чат, — вже прочитана
+  const lastId = messages[messages.length - 1]?.id, lastFrom = messages[messages.length - 1]?.from
+  useEffect(() => {
+    if (!user?.uid || !lastId || lastFrom === 'student') return undefined
+    const read = () => { if (document.visibilityState === 'visible') markDirectChatRead(user.uid, mid).catch(() => {}) }
+    const t = setTimeout(read, 1500) // майстер пише повідомлення і лічильник двома записами — чекаємо другий
+    document.addEventListener('visibilitychange', read)
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', read) }
+  }, [lastId, lastFrom, user?.uid, mid])
+
   const send = async () => {
     if (!text.trim() || sending) return
     setSending(true)

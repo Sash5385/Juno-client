@@ -222,7 +222,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
       </header>
 
       {/* QUEUE OFFER BANNERS */}
-      {Object.entries(queueOffers).map(([slotKey, offer]) => {
+      {Object.entries(queueOffers).filter(([, o]) => o.until > Date.now()).map(([slotKey, offer]) => {
         const minsLeft = Math.max(0, Math.round((offer.until - Date.now()) / 60000))
         return (
           <div key={slotKey} className="cab-offer" onClick={() => setSelectedOffer({ slotKey, offer })}>

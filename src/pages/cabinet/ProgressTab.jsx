@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import "./ProgressTab.css";
 import { money } from '../../currency'
 import { salonNow } from '../../tz'
-import { lessonEndMs } from '../../hooks/useBookings'
+import { debtOf, lessonEndMs } from '../../hooks/useBookings'
 import { MetalIcon } from '../../MetalIcon'
 
 export default function ProgressTab({ user, profile, bookingsData }) {
@@ -21,7 +21,7 @@ export default function ProgressTab({ user, profile, bookingsData }) {
     ? Math.round(totalLessons / (totalLessons + noShowCount) * 100)
     : null;
   const totalSpent = useMemo(() => completed.filter(b => b.isPaid && b.price > 0).reduce((s, b) => s + (b.price || 0), 0), [completed]);
-  const totalDebt = useMemo(() => completed.filter(b => !b.isPaid && b.price > 0).reduce((s, b) => s + (b.price || 0), 0), [completed]);
+  const totalDebt = useMemo(() => completed.reduce((s, b) => s + debtOf(b), 0), [completed]);
 
 
   return (

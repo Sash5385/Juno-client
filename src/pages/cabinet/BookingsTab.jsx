@@ -18,6 +18,7 @@ import { mergeMasterSchedule } from '../../masterSettings'
 import { lunchForDate, isOffDay, tooCloseBooking } from '../../utils/bookingLimits'
 import { MetalIcon } from '../../MetalIcon'
 import { hoursText, hoursAcc, minutesText, daysText } from '../../utils/units.js'
+import { debtOf } from '../../hooks/useBookings'
 
 // Мінімальний час до запису, коли клієнт ще може самостійно скасувати (год)
 const CANCEL_WINDOW_HOURS = 24
@@ -361,7 +362,8 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
   const cancelAllowed = adminCfg.studentCanCancel !== false
   const rescheduleAllowed = adminCfg.studentCanReschedule !== false // окремий дозвіл від скасування
   const totalDebt = useMemo(
-    () => completed.filter(b => b.status === 'confirmed' && !b.isPaid && b.price > 0).reduce((s, b) => s + (b.price || 0), 0),
+    // Лише борг, який записав майстер: позначки «оплачено» адмінка не ставить, тож ціни минулих візитів боргом не є
+    () => completed.reduce((s, b) => s + debtOf(b), 0),
     [completed]
   )
   const [showAllCompleted, setShowAllCompleted] = useState(false)
