@@ -237,7 +237,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
       </div>
 
 
-      {(instructorProfile?.name || iPhone) && (
+      {(instructorProfile?.name || iPhone || iAddress) && (
         <div className="profile-section">
         {instructorProfile?.name && (
           <>
@@ -274,21 +274,21 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
               </a>
             </div>
           </div>
-          {iAddress && (
-            <a
-              href={`https://maps.google.com/?q=${encodeURIComponent(iAddress)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="contact-link"
-            >
-              <div className="ico"><MetalIcon name="pin" size={28}/></div>
-              <div className="info">
-                <div className="lbl">Адреса</div>
-                <div className="val">{iAddress}</div>
-              </div>
-            </a>
-          )}
           </>
+        )}
+        {iAddress && (
+          <a
+            href={`https://maps.google.com/?q=${encodeURIComponent(iAddress)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="contact-link"
+          >
+            <div className="ico"><MetalIcon name="pin" size={28}/></div>
+            <div className="info">
+              <div className="lbl">Адреса</div>
+              <div className="val">{iAddress}</div>
+            </div>
+          </a>
         )}
         </div>
       )}
@@ -296,7 +296,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
       <div className="profile-section">
         <div className="fg-label">Запросити друга</div>
         <Hint>
-          Поділіться посиланням — коли друг запишеться на перший запис, ви отримаєте бонусний запис!
+          Поділіться посиланням — друг одразу потрапить на сторінку запису
         </Hint>
         <div className="fg-grid-2 pf-invite">
           <button

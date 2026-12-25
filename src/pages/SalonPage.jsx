@@ -30,7 +30,7 @@ async function loadMaster(iid) {
     iid,
     name: profile?.name || 'Майстер',
     slug: profile?.slug || null,
-    photo: profile?.photo || null,
+    photo: profile?.photoUrl || profile?.photo || null,
     works: (profile?.galleryPhotos || []).map(p => p && p.url).filter(Boolean), // фотоколаж майстра = його роботи
     city: profile?.city || '',
     sym: (CURRENCIES.find(c => c[0] === currency) || CURRENCIES[0])[1],

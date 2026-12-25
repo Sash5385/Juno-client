@@ -22,7 +22,7 @@ const EMPTY = { upcoming: [], past: [] }
 
 // Профіль гостя: є — беремо, нема — створюємо з імені й номера
 async function ensureProfile(u, name, phone) {
-  const ex = await getUserProfile(u.uid).catch(() => null)
+  const ex = await getUserProfile(u.uid) // збій читання — помилка на екрані, а не новий профіль поверх наявного
   if (ex?.name) return { ...ex, phone: ex.phone || phone }
   const data = { name: (name || 'Гість').slice(0, 80), phone: (phone || '').slice(0, 32), studentType: 'school', termsAccepted: true, guest: true, createdAt: Date.now() }
   await saveUserProfile(u.uid, data)

@@ -289,11 +289,17 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u)
       if (u) {
-        const p = await getUserProfile(u.uid)
+        // Збій мережі — повторюємо, доки не прочитаємо (раніше лишався вічний індикатор завантаження)
+        let p
+        for (let wait = 1500; ; wait = Math.min(wait * 2, 15000)) {
+          try { p = await getUserProfile(u.uid); break } catch { await new Promise(r => setTimeout(r, wait)) }
+          if (auth.currentUser?.uid !== u.uid) return
+        }
         setProfile(p)
         loadPush().then(m => m.requestNotificationPermission(u.uid)).catch(() => {})
         // Зберігаємо реферальний код якщо є ?ref= в URL
-        if (!p?.referredBy) {
+        // Лише коли анкета вже є: інакше створили б порожній профіль і майстер отримав би «Новий клієнт» без імені й номера
+        if (p?.name && !p.referredBy) {
           const refParam = new URLSearchParams(window.location.search).get('ref')
           if (refParam && refParam !== u.uid) {
             updateUserProfile(u.uid, { referredBy: refParam }).catch(() => {})
