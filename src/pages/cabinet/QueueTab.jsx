@@ -120,6 +120,11 @@ export default function QueueTab({ user, profile }) {
                 Щойно місце звільниться — надішлемо сповіщення. На запис буде 30 хвилин.
               </div>
             )}
+            {isOffered && (
+              <div className="fg-muted">
+                Місце звільнилось для вас. Прийміть запрошення протягом 30 хвилин — потім його отримає наступний у черзі.
+              </div>
+            )}
             {isOffered ? (
               <div className="fg-grid-2">
                 <button className="fg-btn fg-btn--primary" onClick={() => handleAccept(slot)} disabled={busy}>

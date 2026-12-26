@@ -668,6 +668,13 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
             <>
               <div className="fg-label">Найближчі</div>
               {upcoming.map(b => renderCard(b))}
+              {!licenseReadOnly && <Hint style={{marginTop:'var(--sp-2)'}}>{
+                rescheduleAllowed && cancelAllowed
+                  ? (cancelCutoff > 0 ? `Перенести чи скасувати запис можна кнопками на картці. Скасувати — не пізніше ніж за ${hoursAcc(cancelCutoff)} до початку.` : 'Перенести чи скасувати запис можна кнопками на картці.')
+                  : rescheduleAllowed ? 'Перенести запис можна кнопкою на картці. Щоб скасувати — напишіть майстру в чаті.'
+                  : cancelAllowed ? 'Скасувати запис можна кнопкою на картці. Щоб перенести — напишіть майстру в чаті.'
+                  : 'Щоб перенести чи скасувати запис, напишіть майстру в чаті.'
+              }</Hint>}
             </>
           )}
           {completed.length > 0 && (
