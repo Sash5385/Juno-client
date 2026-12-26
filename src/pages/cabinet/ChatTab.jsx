@@ -128,7 +128,7 @@ function DirectChat({ user, profile, mid, title }) {
                 {isBroadcast && <div className="bubble-broadcast-label"><span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="mega" size={16}/>Оголошення</span></div>}
                 {/* ім'я майстра салону, якщо написав він, а не власник */}
                 {!isMe && !isBroadcast && m.senderName && <div className="bubble-broadcast-label">{m.senderName}</div>}
-                <div className="bubble-text">{m.text}</div>
+                <div className="bubble-text" data-no-i18n data-notrans="">{m.text}</div>
                 <div className="bubble-time">
                     {m.editedAt ? `ред. ${fmtTime(m.editedAt)} · ` : ''}{m.ts ? fmtTime(m.ts) : m.time}
                     {isMe && !m.broadcast && Date.now() - (m.ts || 0) < EDIT_WINDOW && (
@@ -214,7 +214,8 @@ export default function ChatTab({ user, profile, threads = {}, unreadSalon = 0 }
           })}
         </div>
       )}
-      <DirectChat key={active || 'salon'} user={user} profile={profile} mid={active || undefined} title={th ? th.name : undefined} />
+      {/* Тред ще не вибрано — «Салон» не відкриваємо: він позначив би повідомлення прочитаними */}
+      {(sel !== null || (ready && !list.length)) && <DirectChat key={active || 'salon'} user={user} profile={profile} mid={active || undefined} title={th ? th.name : undefined} />}
     </div>
   )
 }

@@ -234,7 +234,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
             <div className="fg-grow">
               <div className="cab-offer-title">Слот зарезервовано для вас!</div>
               <div className="fg-muted">
-                {offer.date ? formatDateLabel(parseYMD(offer.date)) : ''} о {offer.time} · ще {minutesText(minsLeft)}
+                {`${offer.date ? formatDateLabel(parseYMD(offer.date)) : ''} о ${offer.time} · ще ${minutesText(minsLeft)}`}
               </div>
             </div>
             <div className="cab-offer-cta">Підтвердити →</div>

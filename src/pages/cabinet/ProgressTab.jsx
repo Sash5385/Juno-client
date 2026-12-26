@@ -21,7 +21,7 @@ export default function ProgressTab({ user, profile, bookingsData }) {
   const attendanceRate = totalLessons + noShowCount > 2
     ? Math.round(totalLessons / (totalLessons + noShowCount) * 100)
     : null;
-  const totalSpent = useMemo(() => completed.filter(b => b.isPaid && b.price > 0).reduce((s, b) => s + (b.price || 0), 0), [completed]);
+  const totalSpent = useMemo(() => completed.filter(b => b.isPaid && (b.manualPrice ?? b.price) > 0).reduce((s, b) => s + (Number(b.manualPrice ?? b.price) || 0), 0), [completed]);
   const totalDebt = useMemo(() => completed.reduce((s, b) => s + debtOf(b), 0), [completed]);
 
 

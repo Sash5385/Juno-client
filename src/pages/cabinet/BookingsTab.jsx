@@ -460,9 +460,9 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
             {masterOf(b) && (
               <span className="booking-sub">· {masterOf(b).name}</span>
             )}
-            {(b.price > 0) && (
+            {((b.manualPrice ?? b.price) > 0) && (
               <span className="booking-price">
-                {money(b.price, ' ')}{b.surcharge > 0 ? ` (+${money(b.surcharge)})` : ''}
+                {money(b.manualPrice ?? b.price, ' ')}{b.surcharge > 0 ? ` (+${money(b.surcharge)})` : ''}
               </span>
             )}
           </div>
@@ -498,7 +498,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
           {isPast && b.status === 'confirmed' && b.instructorNote && (
             <div className="booking-box booking-box--blue">
               <span className="booking-box-t" style={{color:'var(--acc-hi)'}}><span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="note" size={16}/>Нотатка майстра</span></span>
-              {b.instructorNote}
+              <span data-no-i18n data-notrans="">{b.instructorNote}</span>
             </div>
           )}
           {/* Записи з архіву (старші за рік) змінити вже не можна — зірки лише для чинних */}
@@ -543,7 +543,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
             if (b.archived && !rv) return null
             if (rv) return (
               <div className="booking-meta">
-                <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="edit" size={16}/>{`Ваш відгук${rv.status === 'hidden' ? ' (прихований майстром)' : ''}: `}</span>{rv.text ? `«${rv.text}»` : ''}
+                <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="edit" size={16}/>{`Ваш відгук${rv.status === 'hidden' ? ' (прихований майстром)' : ''}: `}</span>{rv.text ? <span data-no-i18n data-notrans="">{`«${rv.text}»`}</span> : ''}
                 {rv.status !== 'hidden' && <button onClick={() => setReviewDraft({ id: b.id, rating: rv.rating || 5, text: rv.text || '' })} className="booking-link">Змінити</button>}
               </div>
             )

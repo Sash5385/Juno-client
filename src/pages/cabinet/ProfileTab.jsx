@@ -23,6 +23,7 @@ import "./ProfileTab.css";
 import { money } from '../../currency'
 import { MetalIcon } from '../../MetalIcon'
 import { usePlanFeature } from '../../hooks/usePlanFeature'
+import { plural } from '../../utils/units.js'
 
 export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const { uiScale, setUiScale } = useTheme();
@@ -342,7 +343,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
         </div>
         {(profile.referralBonusLessons || 0) > 0 && (
           <div className="fg-muted fg-center" style={{color:'var(--gold)',fontWeight:'var(--fw-bold)'}}>
-            <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="gift" size={18}/>Ваш бонус: {profile.referralBonusLessons} бонусний запис{profile.referralBonusLessons > 1 ? "и" : ""}</span>
+            <span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="gift" size={18}/>{`Ваш бонус: ${profile.referralBonusLessons} ${plural(profile.referralBonusLessons, ['бонусний запис', 'бонусні записи', 'бонусних записів'])}`}</span>
           </div>
         )}
         {(profile.lessonBalance || 0) > 0 && (

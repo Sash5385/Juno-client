@@ -5,7 +5,7 @@ export const PREPAY_LINK_RE = /^https:\/\/\S{4,}$/
 export function prepayAmount(price) {
   const p = Number(price) || 0
   if (p <= 0) return 0
-  return Math.max(10, Math.round(p * 0.5 / 10) * 10)
+  return p >= 200 ? Math.round(p * 0.5 / 10) * 10 : Math.max(1, Math.round(p * 0.5))
 }
 
 // >24 год до візиту — 2 год (не пізніше ніж за 12 год); 3–24 год — 30 хв (не пізніше ніж за 2 год); <3 год — 10 хв

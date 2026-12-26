@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
 import { prepayAmount, payDueAt, prepayOn, dueLabel } from '../../utils/prepay'
 import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getClientMaster, releaseClaim, getCurrentIid, getCalToken } from '../../firebase/db'
-import { getMonthGrid, getMonthName, getMonthGen, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
+import { getMonthGrid, getMonthName, getMonthGen, formatDateLabel, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
 import { googleCalendarLink, downloadICS } from '../../utils/calendar'
 import { isGroupService, capacityOf, groupKeyOf, seatNodeKey, canJoinGroup, seatsLeft, seatsLabel } from '../../groups'
@@ -1066,7 +1066,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       {selectedDate && (
         <>
           <div ref={timeSectionRef} className="fg-label cab-sec-title">
-            {`${showSvcStep ? 3 : 2}. Час (${selectedDate.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })})`}
+            {`${showSvcStep ? 3 : 2}. Час (${formatDateLabel(selectedDate)})`}
           </div>
           {loading ? (
             <div style={{textAlign:'center', padding:'24px'}}><div className="spinner" style={{margin:'0 auto'}}></div></div>

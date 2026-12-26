@@ -742,7 +742,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
           />
           <div className="timer-row">
             {resendTimer>0
-              ? <>Повторно надіслати через <span className="accent">{resendTimer} с</span></>
+              ? <>Повторно надіслати через <span className="accent">{`${resendTimer} с`}</span></>
               : <button className="resend-link" onClick={handleResend} disabled={sending||resendCaptchaNeeded}>{sending?'Надсилаємо...':'Надіслати ще раз'}</button>
             }
           </div>

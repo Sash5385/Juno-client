@@ -280,7 +280,7 @@ export default function Landing({ user, profile }) {
             {reviews.map(rv => (
               <div className="fg-card review-card" key={`${rv.uid}_${rv.id}`}>
                 <div className="review-stars">{'★'.repeat(rv.rating || 0)}{'☆'.repeat(5 - (rv.rating || 0))}</div>
-                {rv.text && <div className="fg-text review-text">{rv.text}</div>}
+                {rv.text && <div className="fg-text review-text" data-no-i18n data-notrans="">{rv.text}</div>}
                 <div className="review-author">
                   <MetalIcon square size={34} color="#15803d">{(rv.studentName || 'У').trim()[0].toUpperCase()}</MetalIcon>
                   <div>
