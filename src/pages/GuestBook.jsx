@@ -1,13 +1,15 @@
 // Гостьовий запис: послуга й час без реєстрації. На «Записатись» — підтвердження номера:
 // Telegram (бот просить поділитися контактом → вхід tg_{id}, номер із Telegram) або вручну
 // (анонімний вхід, номер вводить гість; запис підтверджує майстер — сервер ставить guest:true).
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useContext } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { signInAnonymously } from 'firebase/auth'
 import LangButton from '../i18n/LangButton'
 import BookTab from './cabinet/BookTab'
+import BookingPaused from './cabinet/BookingPaused'
+import { LicenseContext } from '../hooks/useLicense'
 import { auth } from '../firebase/config'
-import { saveUserProfile, getUserProfile } from '../firebase/db'
+import { saveUserProfile, getUserProfile, updateUserProfile } from '../firebase/db'
 import { subscribeTelegramBot } from '../firebase/telegram'
 import { startTelegramLogin, waitTelegramLogin, telegramLoginUrl, telegramLoginErrorText } from '../firebase/telegramLogin'
 import { normalizePhone } from '../utils/format'
@@ -23,7 +25,12 @@ const EMPTY = { upcoming: [], past: [] }
 // Профіль гостя: є — беремо, нема — створюємо з імені й номера
 async function ensureProfile(u, name, phone) {
   const ex = await getUserProfile(u.uid) // збій читання — помилка на екрані, а не новий профіль поверх наявного
-  if (ex?.name) return { ...ex, phone: ex.phone || phone }
+  if (ex?.name) {
+    // Гість без підтвердження (анонімний) міг виправити ім'я чи номер після першої спроби — беремо те, що ввів зараз
+    const fix = u.isAnonymous ? { name: (name || ex.name).slice(0, 80), phone: (phone || ex.phone || '').slice(0, 32) } : null
+    if (fix && (fix.name !== ex.name || fix.phone !== ex.phone)) await updateUserProfile(u.uid, fix)
+    return { ...ex, phone: ex.phone || phone, ...fix }
+  }
   const data = { name: (name || 'Гість').slice(0, 80), phone: (phone || '').slice(0, 32), studentType: 'school', termsAccepted: true, guest: true, createdAt: Date.now() }
   await saveUserProfile(u.uid, data)
   return data
@@ -31,6 +38,7 @@ async function ensureProfile(u, name, phone) {
 
 export default function GuestBook({ onProfileSaved }) {
   const nav = useNavigate()
+  const { readOnly } = useContext(LicenseContext)
   const loc = useLocation()
   const qp = new URLSearchParams(loc.search)
   const notifParams = qp.get('date') ? { date: qp.get('date'), time: qp.get('time'), master: qp.get('master') } : null
@@ -146,7 +154,7 @@ export default function GuestBook({ onProfileSaved }) {
       </header>
       <main className="cab-content">
         <div className="fade-up cab-page">
-          <BookTab user={null} profile={null} bookingsData={EMPTY} notifParams={notifParams} guestAuth={guestAuth} onGuestDone={done} />
+          {readOnly ? <BookingPaused/> : <BookTab user={null} profile={null} bookingsData={EMPTY} notifParams={notifParams} guestAuth={guestAuth} onGuestDone={done} />}
         </div>
       </main>
 

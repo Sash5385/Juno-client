@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { MetalIcon } from '../../MetalIcon'
 import { subscribeNotifications, clearNotification, clearAllNotifications } from '../../firebase/db'
 import { subscribeTelegramBot, subscribeTelegramLink, newTelegramCode, saveTelegramCode, unlinkTelegram } from '../../firebase/telegram'
@@ -73,6 +73,25 @@ function TelegramCard({ uid }) {
   )
 }
 
+// Дозвіл на сповіщення: iPhone (ярлик на екрані), Safari і Firefox питають його лише після натискання кнопки
+function PushCard({ uid }) {
+  const read = () => (!DEMO && 'Notification' in window ? Notification.permission : 'granted')
+  const [perm, setPerm] = useState(read)
+  const push = useRef(null)
+  useEffect(() => { if (perm === 'default') import('../../firebase/push').then(m => { push.current = m }).catch(() => {}) }, [perm]) // заздалегідь: запит має йти одразу з натискання
+  if (!uid || perm === 'granted') return null
+  return (
+    <div className="notif-card notif-accent-gold notif-tg">
+      <div className="notif-left"><MetalIcon name="bell" size={38} square color={ACC_COLOR.gold}/></div>
+      <div className="notif-body">
+        <div className="notif-title">Сповіщення вимкнено</div>
+        <div className="notif-text">{perm === 'denied' ? 'Дозвольте сповіщення для цього сайту в налаштуваннях браузера' : 'Дізнавайтесь одразу про підтвердження й перенесення запису'}</div>
+      </div>
+      {perm === 'default' && <button className="notif-tg-btn" onClick={() => push.current?.requestNotificationPermission(uid).finally(() => setPerm(read()))}>Увімкнути</button>}
+    </div>
+  )
+}
+
 export default function NotifTab({ user, onSeen }) {
   const [notifications, setNotifications] = useState([])
   const [clearOpen, setClearOpen] = useState(false)
@@ -90,6 +109,7 @@ export default function NotifTab({ user, onSeen }) {
 
   return (
     <div className="notif-tab">
+      <PushCard uid={user?.uid}/>
       <TelegramCard uid={user?.uid}/>
       {notifications.length === 0 && (
         <div className="notif-empty">

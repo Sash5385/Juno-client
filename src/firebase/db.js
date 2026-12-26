@@ -1,11 +1,12 @@
 ﻿import {
   ref, get, set, update, push, onValue, off, remove, increment, onDisconnect, runTransaction,
-  query, orderByKey, startAt, endAt
+  query, orderByKey, startAt, endAt, serverTimestamp
 } from 'firebase/database'
 import { db, auth } from './config'
 import { DEMO } from '../demo/demoMode'
-import { salonNow, setTz } from '../tz'
-import { blockRangeUpdates, restoreRangeUpdates } from '../utils/slotRules'
+import { salonMs, salonNow, setTz } from '../tz'
+import { blockRangeUpdates, restoreRangeUpdates, slotExists } from '../utils/slotRules'
+import { seatPath } from '../groups'
 import { unabbrev } from '../utils/units.js'
 import { watchAction, guardAction } from '../watchdog.js'
 
@@ -140,7 +141,9 @@ export async function getUserProfile(uid) {
   if (!snap.exists()) { _blocked = false; return null }
   const data = snap.val()
   _blocked = !!data.blocked
-  return { ...(data.profile || {}), isVip: data.isVip || false, discount: data.discount || 0, customPrice: data.customPrice ?? null, noIntervalLimit: data.noIntervalLimit === true, lessonBalance: data.lessonBalance || 0 }
+  // Вузол може існувати й до анкети (push-токен, дані з картки майстра) — без профілю людина ще не зареєстрована
+  if (!data.profile) return null
+  return { ...data.profile, isVip: data.isVip || false, discount: data.discount || 0, customPrice: data.customPrice ?? null, noIntervalLimit: data.noIntervalLimit === true, lessonBalance: data.lessonBalance || 0 }
 }
 
 // Поля, які змінює майстер (знижка, індивідуальна ціна, VIP, блок…): getUserProfile читає їх лише при вході,
@@ -174,8 +177,11 @@ export async function setCalToken(uid, token) {
     async () => ((await get(r)).val() || null) === (token || null) || 'посилання не збережено')
 }
 
+// Без мережі запис у базу не завершується ніколи — через 12 с кажемо про це, а не крутимо «Збереження…»
 export async function updateUserProfile(uid, patch) {
-  await update(iRef(`users/${uid}/profile`), patch)
+  let t
+  const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('Немає зв\'язку з сервером. Перевірте інтернет і спробуйте ще раз.')), 12000) })
+  try { await Promise.race([update(iRef(`users/${uid}/profile`), patch), late]) } finally { clearTimeout(t) }
 }
 
 // в”Ђв”Ђв”Ђ TIMESLOTS в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
@@ -190,26 +196,26 @@ export async function getSlotsForDate(date) {
 // потрібне: незалогінений відвідувач ще не має _blocked).
 export async function getUpcomingFreeSlots(limit = 6) {
   await get(iRef('admin_settings/timeZone')).then(s => setTz(s.val())).catch(() => {}) // «сьогодні» — за часом салону
+  // Показуємо лише те, на що справді можна записатись: не ближче за «не пізніше ніж за N годин» і в межах відкритого календаря
+  const lim = async (k, def) => { try { const v = (await get(iRef(`admin_settings/${k}`))).val(); return v == null ? def : Number(v) || 0 } catch { return def } }
+  const [cutoffH, openDays] = await Promise.all([lim('bookCutoffHours', 0), lim('schoolCalendarOpenDays', 14)])
   const now = salonNow()
   const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   // Лише дати від сьогодні (ключі YYYY-MM-DD), а не слоти за всю історію
   const snap = await get(query(iRef('timeslots'), orderByKey(), startAt(todayYMD)))
   if (!snap.exists()) return []
   const all = snap.val()
-  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const last = new Date(now); last.setDate(last.getDate() + openDays)
+  const lastYMD = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`
 
   const result = []
-  for (const date of Object.keys(all).filter(d => d >= todayYMD).sort()) {
+  for (const date of Object.keys(all).filter(d => d >= todayYMD && d <= lastYMD).sort()) {
     const slotsObj = all[date]
     if (!slotsObj) continue
     const times = Object.entries(slotsObj)
-      .filter(([key, s]) => /^slot\d{4}$/.test(key) && s && s.available !== false && !s.adminBlocked && !offeredToOther(s, auth.currentUser?.uid))
+      .filter(([key, s]) => /^slot\d{4}$/.test(key) && s && s.available !== false && !s.adminBlocked && !s.vipOnly && !s.privateOnly && !s.personal && !offeredToOther(s, auth.currentUser?.uid))
       .map(([key]) => `${key.slice(4, 6)}:${key.slice(6, 8)}`)
-      .filter(time => {
-        if (date !== todayYMD) return true
-        const [h, m] = time.split(':').map(Number)
-        return h * 60 + m > nowMin
-      })
+      .filter(time => salonMs(date, time) > Date.now() + cutoffH * 3600000)
       .sort()
     for (const time of times) {
       result.push({ date, time })
@@ -219,18 +225,20 @@ export async function getUpcomingFreeSlots(limit = 6) {
   return result
 }
 
-function classifyDay(slotsObj) {
+// Слоти «лише VIP» / «лише індивідуальні» рахуємо тільки тому, хто їх бачить; притриманий для іншого з черги — зайнятий
+function classifyDay(slotsObj, { vip = false, priv = false } = {}) {
   if (!slotsObj) return null
-  const slots = Object.values(slotsObj).filter(s => s && s.time && !s.adminBlocked)
+  const slots = Object.values(slotsObj).filter(s => s && s.time && !s.adminBlocked && (!s.vipOnly || vip) && (!s.privateOnly || priv))
   if (slots.length === 0) return null
-  const free  = slots.filter(s => s.available !== false).length
-  const taken = slots.filter(s => s.available === false).length
+  const uid = auth.currentUser?.uid
+  const free  = slots.filter(s => s.available !== false && !offeredToOther(s, uid)).length
+  const taken = slots.length - free
   if (taken === 0) return 'free'
   if (free  === 0) return 'full'
   return 'partial'
 }
 
-export function subscribeMonthAvailability(year, month, callback) {
+export function subscribeMonthAvailability(year, month, callback, who) {
   const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`
   // Лише дати цього місяця (ключі YYYY-MM-DD), а не всі слоти за всю історію
   const r = query(iRef(slotsRoot()), orderByKey(), startAt(prefix), endAt(prefix + '\uf8ff'))
@@ -238,7 +246,7 @@ export function subscribeMonthAvailability(year, month, callback) {
     const all = snap.val() || {}
     const result = {}
     Object.entries(all).forEach(([date, slotsObj]) => {
-      if (date.startsWith(prefix)) result[date] = classifyDay(maskSlotsIfBlocked(slotsObj))
+      if (date.startsWith(prefix)) result[date] = classifyDay(maskSlotsIfBlocked(slotsObj), who)
     })
     callback(result)
   })
@@ -268,7 +276,7 @@ export function subscribeMyBookings(uid, _phone, callback) {
   const r = iRef(`bookings/${uid}`)
   // Записи, старші за рік, сервер щоночі переносить у bookings_archive — для історії читаємо їх один раз (без живої підписки)
   let live = null, arch = {}, dead = false
-  const emit = () => { if (live !== null && !dead) callback(Object.entries({ ...arch, ...live }).map(([id, b]) => ({ id, ...b }))) }
+  const emit = () => { if (live !== null && !dead) callback(Object.entries({ ...arch, ...live }).map(([id, b]) => ({ id, ...b, ...(live[id] ? {} : { archived: true }) }))) }
   get(iRef(`bookings_archive/${uid}`)).then(s => { arch = s.val() || {}; emit() }).catch(() => {})
   const handler = onValue(r, snap => { live = snap.val() || {}; emit() })
   return () => { dead = true; off(r, 'value', handler) }
@@ -401,7 +409,7 @@ export async function joinQueue(uid, date, time, studentType, durationHours = 1,
     ...(svc.serviceName ? { serviceName: svc.serviceName } : {}),
     ...(svc.price > 0 ? { price: svc.price } : {}),
     ...(svc.bufferMin > 0 ? { bufferMin: svc.bufferMin } : {}),
-    addedAt: Date.now(),
+    addedAt: serverTimestamp(), // годинник телефона може поспішати — місце в черзі рахує сервер
     status: 'waiting'
   }), async () => (await get(er)).exists() || 'запису в черзі немає', { details: slotKey })
 }
@@ -418,8 +426,9 @@ export async function claimReservedSlot(date, time, uid, master = _master) {
   await update(iRef(""), updates)
 }
 
-export async function leaveQueue(uid, date, time) {
-  const slotKey = qKey(date, time)
+// master — майстер самого запису черги (null — власник); не передано — поточний обраний
+export async function leaveQueue(uid, date, time, master = _master) {
+  const slotKey = qKey(date, time, master)
   const er = iRef(`queue/${slotKey}/entries/${uid}`)
   await guardAction('Черга: вийти', remove(er), async () => !(await get(er)).exists() || 'досі в черзі', { details: slotKey })
 }
@@ -465,7 +474,7 @@ export function getCompletedHours(bookings) {
 }
 
 // ─── ГРУПОВІ ЗАПИСИ ──────────────────────────────────────────────
-// Місця групи: groupSeats/{date}/{HHMM} = { serviceId, capacity, count, seats: { bookingId: uid } }
+// Місця групи: groupSeats/{date}/{HHMM} (майстер салону — {HHMM}~{masterId}) = { serviceId, capacity, count, seats: { bookingId: uid } }
 export function subscribeGroupSeats(date, callback) {
   const r = iRef(`groupSeats/${date}`)
   const handler = onValue(r, snap => callback(snap.val() || {}), () => callback({}))
@@ -473,9 +482,9 @@ export function subscribeGroupSeats(date, callback) {
 }
 
 // Атомарно займає місце в групі (або створює групу). false — місць немає / у цей час інша група.
-export async function joinGroupSeat(date, time, serviceId, capacity, bookingId, uid) {
+export async function joinGroupSeat(date, time, serviceId, capacity, bookingId, uid, master = _master) {
   if (_blocked) return false
-  const r = iRef(`groupSeats/${date}/${time.replace(':', '')}`)
+  const r = iRef(seatPath(date, time, master && master !== _iid ? master : null))
   // До наявної групи додаємось точково (count +1, last, своє місце) — увесь вузол правила бази змінювати не дають,
   // щоб не можна було стерти чужі місця. Хтось випередив (count уже інший) — запис відхилено, перечитуємо й пробуємо ще.
   for (let i = 0; i < 6; i++) {
@@ -522,7 +531,21 @@ async function claimSlotRaw(date, startTime, durationHours, intervalMin, bufferM
   const endMin = mainEnd + (bufferMin > 0 ? bufferMin : 0)
   const claimedIds = []
   const root = slotsRoot(master) // фіксуємо корінь на час спроби: майстра можуть переключити посеред claim
-  for (let min = startMin; min < endMin; min += intervalMin) {
+  // Позиції: крок сітки (дрібніший за 10 хв не потрібен — інакше на годину запису було б 60 звернень) і зайняті слоти
+  // всередині запису, навіть якщо вони не збігаються з кроком (10:15 при кроці 30) — інакше запис наклався б на чужий.
+  // Вільні слоти поза кроком закриває сервер (onBookingChanged).
+  const step = intervalMin >= 10 ? intervalMin : 30
+  const mins = new Set()
+  for (let min = startMin; min < endMin; min += step) mins.add(min)
+  const dayNow = await get(iRef(`${root}/${date}`)).then(s => s.val() || {}).catch(() => ({}))
+  for (const [id, node] of Object.entries(dayNow)) {
+    const mm = /^slot(\d{2})(\d{2})$/.exec(id)
+    const min = mm ? Number(mm[1]) * 60 + Number(mm[2]) : -1
+    if (min < startMin || min >= endMin || !slotExists(node)) continue
+    if (node.available === false) mins.add(min)
+  }
+  const release = () => releaseSlots(root, date, claimedIds, uid)
+  for (const min of [...mins].sort((a, b) => a - b)) {
     const slotH = String(Math.floor(min / 60)).padStart(2, '0')
     const slotM = String(min % 60).padStart(2, '0')
     const slotId = `slot${slotH}${slotM}`
@@ -551,20 +574,40 @@ async function claimSlotRaw(date, startTime, durationHours, intervalMin, bufferM
       })
     } catch (e) {
       if (soft) continue // перерва необов'язкова: слот, який не вдалося взяти, просто пропускаємо
+      await release() // обрив зв'язку посеред спроби — не лишаємо зайнятий час без запису
       throw e
     }
     if (soft && skipSoft) continue
     if (!result.committed) {
-      await Promise.all(claimedIds.map(id =>
-        runTransaction(iRef(`${root}/${date}/${id}`), current =>
-          current ? (current.phantom ? null : { ...current, available: true, bookedBy: null }) : current
-        ).catch(() => {})
-      ))
+      await release()
       return false
     }
     claimedIds.push(slotId)
   }
   return true
+}
+
+// Відпускає слоти, які щойно зайняв цей клієнт (phantom — видаляє)
+const releaseSlots = (root, date, ids, uid) => Promise.all(ids.map(id =>
+  runTransaction(iRef(`${root}/${date}/${id}`), current => {
+    if (!current) return current
+    if (uid && current.bookedBy !== uid) return undefined
+    return current.phantom ? null : { ...current, available: true, bookedBy: null }
+  }).catch(() => {})))
+
+// Час зайняли, а запис створити не вдалося (немає місця в групі, збій, відмова правил) — звільняємо весь діапазон.
+export async function releaseClaim(date, startTime, durationHours = 1, bufferMin = 0, master = _master) {
+  const uid = auth.currentUser?.uid
+  if (!uid) return
+  const root = slotsRoot(master)
+  const [h, m] = startTime.split(':').map(Number)
+  const from = h * 60 + m, to = from + durationHours * 60 + (bufferMin > 0 ? bufferMin : 0)
+  const day = await get(iRef(`${root}/${date}`)).then(s => s.val() || {}).catch(() => ({}))
+  await releaseSlots(root, date, Object.keys(day).filter(id => {
+    const mm = /^slot(\d{2})(\d{2})$/.exec(id)
+    const min = mm ? Number(mm[1]) * 60 + Number(mm[2]) : -1
+    return min >= from && min < to && day[id]?.available === false && day[id].bookedBy === uid
+  }), uid)
 }
 
 // Позначає недоступними слоти діапазону БЕЗ атомарного захоплення —
@@ -580,16 +623,16 @@ export async function markSlotsUnavailable(date, startTime, durationHours, inter
 }
 
 // ─── VIEWING (live presence on slot) ─────────────────────────────
-export async function setViewingSlot(date, time, uid) {
+export async function setViewingSlot(date, time, uid, master = _master) {
   const slotId = `slot${time.replace(':', '')}`
-  const r = iRef(`${slotsRoot()}/${date}/${slotId}/viewing/${uid}`)
+  const r = iRef(`${slotsRoot(master)}/${date}/${slotId}/viewing/${uid}`)
   await set(r, Date.now())
   onDisconnect(r).remove()
 }
 
-export async function clearViewingSlot(date, time, uid) {
+export async function clearViewingSlot(date, time, uid, master = _master) {
   const slotId = `slot${time.replace(':', '')}`
-  await remove(iRef(`${slotsRoot()}/${date}/${slotId}/viewing/${uid}`))
+  await remove(iRef(`${slotsRoot(master)}/${date}/${slotId}/viewing/${uid}`))
 }
 
 // ─── QUEUE OFFERS ────────────────────────────────────────────────
@@ -607,14 +650,20 @@ export async function claimQueueOffer(uid, slotKey, offer, profile) {
   const { master } = parseQKey(slotKey) // запрошення з календаря майстра — бронюємо саме там
   const entrySnap = await get(iRef(`queue/${slotKey}/entries/${uid}`))
   const entry = entrySnap.val()
-  if (!entry) throw new Error('Queue entry not found')
+  if (!entry || !(salonMs(offer.date, offer.time) > Date.now())) {
+    await clearQueueOffer(uid, slotKey).catch(() => {})
+    throw new Error(entry ? 'Цей час уже минув' : 'Пропозиція вже недійсна')
+  }
   const durationHours = entry.durationHours || 1
   // Запрошених може бути кілька (режим «Розсилка») — час дістається першому, хто його зайняв
-  if (!(await claimSlot(offer.date, offer.time, durationHours, 30, entry.bufferMin || 0, master))) {
+  const step = Number((await get(iRef('admin_settings/interval')).catch(() => null))?.val()) || 30
+  if (!(await claimSlot(offer.date, offer.time, durationHours, step, entry.bufferMin || 0, master))) {
     await clearQueueOffer(uid, slotKey).catch(() => {})
+    // Не встиг — лишаємо в черзі: коли час знову звільниться, його покличуть
+    await update(iRef(`queue/${slotKey}/entries/${uid}`), { status: 'waiting', offeredAt: null }).catch(() => {})
     throw new Error('Цей слот щойно зайняли. Оберіть інший час.')
   }
-  await createBooking(uid, {
+  try { await createBooking(uid, {
     date: offer.date,
     time: offer.time,
     serviceType: entry.studentType,
@@ -626,9 +675,13 @@ export async function claimQueueOffer(uid, slotKey, offer, profile) {
     ...(master ? { masterId: master } : {}),
     studentName: entry.name || profile?.name || '',
     phone: entry.phone || profile?.phone || '',
-  })
-  await claimReservedSlot(offer.date, offer.time, uid, master)
-  await clearQueueOffer(uid, slotKey)
+  }) } catch (e) {
+    await releaseClaim(offer.date, offer.time, durationHours, entry.bufferMin || 0, master).catch(() => {})
+    throw e
+  }
+  // Запис уже є — збій прибирання запрошення не має виглядати як невдалий запис
+  await claimReservedSlot(offer.date, offer.time, uid, master).catch(() => {})
+  await clearQueueOffer(uid, slotKey).catch(() => {})
 }
 
 // Мої черги: userQueue/{uid}/{slotKey} — копію веде сервер (onQueueEntryChanged); демо — з самої черги

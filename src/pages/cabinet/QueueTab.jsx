@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { subscribeUserQueue, leaveQueue, claimQueueOffer, declineQueueOffer } from '../../firebase/db'
+import { subscribeMasters, subscribeUserQueue, leaveQueue, claimQueueOffer, declineQueueOffer } from '../../firebase/db'
 import { formatDateLabel, parseYMD } from '../../utils/date'
 import { useToast } from '../../hooks/useToast'
 import './NotifTab.css'
-import { salonNow } from '../../tz'
+import { salonMs, salonNow } from '../../tz'
+import { plural } from '../../utils/units.js'
 import { MetalIcon } from '../../MetalIcon'
 
 function formatSlotDate(dateStr) {
@@ -24,6 +25,9 @@ export default function QueueTab({ user, profile }) {
   const [leaving, setLeaving] = useState(null)
   const [accepting, setAccepting] = useState(null)
   const [declining, setDeclining] = useState(null)
+  const [masters, setMasters] = useState([]) // салон: до якого майстра черга
+  useEffect(() => subscribeMasters(setMasters), [])
+  const masterName = (slot) => masters.length > 1 ? masters.find(m => (slot.master ? m.id === slot.master : m.owner))?.name : null
 
   useEffect(() => {
     if (!user?.uid) return
@@ -33,7 +37,7 @@ export default function QueueTab({ user, profile }) {
   const handleLeave = async (slot) => {
     setLeaving(slot.slotKey)
     try {
-      await leaveQueue(user.uid, slot.date, slot.time)
+      await leaveQueue(user.uid, slot.date, slot.time, slot.master || null)
     } catch (e) {
       showToast('Помилка: ' + e.message)
     } finally {
@@ -45,7 +49,7 @@ export default function QueueTab({ user, profile }) {
     setAccepting(slot.slotKey)
     try {
       await claimQueueOffer(user.uid, slot.slotKey, { date: slot.date, time: slot.time }, profile)
-      showToast('✓ Запис заброньовано!')
+      showToast('✓ Запис заброньовано!', 'success')
     } catch (e) {
       showToast('Помилка: ' + e.message)
     } finally {
@@ -68,7 +72,7 @@ export default function QueueTab({ user, profile }) {
     return <div className="cab-loading"><div className="spinner" /></div>
   }
 
-  const active = slots.filter(s => s.status !== 'booked' && s.status !== 'declined')
+  const active = slots.filter(s => s.status !== 'booked' && s.status !== 'declined' && s.status !== 'archived' && salonMs(s.date, s.time) > Date.now())
 
   if (active.length === 0) {
     return (
@@ -85,7 +89,7 @@ export default function QueueTab({ user, profile }) {
   return (
     <div className="cab-list">
       <div className="fg-label">
-        Ви стоїте у черзі на {active.length} {active.length === 1 ? 'слот' : active.length < 5 ? 'слоти' : 'слотів'}
+        {`Ви стоїте у черзі на ${active.length} ${plural(active.length, ['слот', 'слоти', 'слотів'])}`}
       </div>
 
       {active.map(slot => {
@@ -99,6 +103,7 @@ export default function QueueTab({ user, profile }) {
             <div className="fg-row">
               <div className="fg-grow">
                 <div className="fg-h2">{formatSlotDate(slot.date)}</div>
+                {(slot.serviceName || masterName(slot)) && <div className="fg-muted">{[slot.serviceName, masterName(slot)].filter(Boolean).join(' · ')}</div>}
                 <div className="fg-muted">
                   {`${slot.time}${(() => { try { const d = parseYMD(slot.date); const diff = Math.round((d.setHours(0,0,0,0) - salonNow().setHours(0,0,0,0)) / 86400000); return diff <= 1 ? ` · ${formatDateLabel(parseYMD(slot.date))}` : '' } catch { return '' } })()}`}
                 </div>

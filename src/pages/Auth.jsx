@@ -11,7 +11,7 @@ import { normalizePhone, formatPhone } from '../utils/format'
 import { consumeRedirectAfterLogin } from '../utils/redirectAfterLogin'
 import './Landing.css'
 import './Auth.css'
-import { getCountry } from '../phoneCountries'
+import { getCountry, localDigits } from '../phoneCountries'
 import CountrySelect from '../CountrySelect'
 import { MetalIcon } from '../MetalIcon'
 import { auth } from '../firebase/config'
@@ -262,6 +262,13 @@ export default function Auth({ user, profile, onProfileSaved }) {
         studentType,
         termsAccepted: true,
         createdAt: Date.now()
+      }
+      // Анкету могли показати, поки профіль ще не прочитався: наявний профіль не перезаписуємо
+      const ex = await getUserProfile(uid)
+      if (ex?.name) {
+        if (onProfileSaved) await onProfileSaved()
+        nav(consumeRedirectAfterLogin())
+        return
       }
       let inviteToken = ''
       try { inviteToken = sessionStorage.getItem('dp_invite_token') || '' } catch { /* ignore */ }
@@ -602,10 +609,9 @@ export default function Auth({ user, profile, onProfileSaved }) {
                 className="phone-input"
                 type="tel"
                 placeholder="__ ___ ____"
-                maxLength={getCountry(phoneIso).max}
                 inputMode="numeric"
                 value={phoneInput}
-                onChange={e=>setPhoneInput(e.target.value.replace(/\D/g,'').slice(0,getCountry(phoneIso).max))}
+                onChange={e=>setPhoneInput(localDigits(e.target.value, getCountry(phoneIso)))}
                 autoFocus
               />
             </div>
@@ -790,10 +796,9 @@ export default function Auth({ user, profile, onProfileSaved }) {
                   className="phone-input"
                   type="tel"
                   placeholder="__ ___ ____"
-                  maxLength={getCountry(surveyIso).max}
                   inputMode="numeric"
                   value={surveyPhone}
-                  onChange={e=>setSurveyPhone(e.target.value.replace(/\D/g,'').slice(0,getCountry(surveyIso).max))}
+                  onChange={e=>setSurveyPhone(localDigits(e.target.value, getCountry(surveyIso)))}
                 />
               </div>
             </div>

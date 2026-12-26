@@ -17,6 +17,7 @@ import { skipAutoPasskeyOnce } from "../../passkeys";
 import { useSalonMode } from "../../hooks/useSalonMode";
 import PhotoCropModal from "./PhotoCropModal";
 import ConfirmDialog from "./ConfirmDialog";
+import { forgetRedirectAfterLogin } from "../../utils/redirectAfterLogin";
 import FeedbackButton from "./FeedbackButton";
 import "./ProfileTab.css";
 import { money } from '../../currency'
@@ -119,12 +120,16 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const removePhoto = () => savePhoto(null);
 
   const forceUpdate = async () => {
+    // Без інтернету не скидаємо збережений застосунок — інакше він узагалі не відкриється
+    try { await fetch(import.meta.env.BASE_URL + "version.json?_=" + Date.now(), { cache: "no-store" }); }
+    catch { showToast("Немає зв'язку з сервером. Перевірте інтернет і спробуйте ще раз."); return; }
     try {
-      const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
+      // Лише свій застосунок: на цій самій адресі живе й кабінет майстра (/junoadmin/)
+      const regs = (await navigator.serviceWorker?.getRegistrations?.() || []).filter(r => new URL(r.scope).pathname.startsWith(import.meta.env.BASE_URL));
       await Promise.all(regs.map(r => r.unregister()));
       if (window.caches) {
         const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
+        await Promise.all(keys.filter(k => !k.includes('/junoadmin/')).map(k => caches.delete(k)));
       }
     } finally {
       window.location.reload();
@@ -138,7 +143,13 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   const calOk = usePlanFeature("clientCalendar") === true; // календар для клієнтів — у тарифі Про (або пробний період)
   const [calBusy, setCalBusy] = useState(false);
   const [calRevokeOpen, setCalRevokeOpen] = useState(false);
-  useEffect(() => { getCalToken(user.uid).then(setCalTokenState).catch(() => setCalTokenState(null)); }, [user.uid]);
+  // Збій читання — не «вимкнено»: пробуємо ще (інакше новий токен затер би вже підписаний календар)
+  useEffect(() => {
+    let t, dead = false;
+    const read = () => getCalToken(user.uid).then(v => { if (!dead) setCalTokenState(v); }).catch(() => { if (!dead) t = setTimeout(read, 5000); });
+    read();
+    return () => { dead = true; clearTimeout(t); };
+  }, [user.uid]);
   // Перехід з «Записів» (/cabinet/profile#calendar) — прокрутити до розділу «Календар»
   useEffect(() => {
     if (window.location.hash !== "#calendar") return;
@@ -164,12 +175,15 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
   };
   const revokeCalendar = async () => {
     setCalRevokeOpen(false);
-    try { await setCalToken(user.uid, null); setCalTokenState(null); showToast("Посилання відкликано"); }
+    try { await setCalToken(user.uid, null); setCalTokenState(null); showToast("Посилання відкликано", "success"); }
     catch { showToast("Не вдалося відкликати посилання. Спробуйте пізніше"); }
   };
   const handleLogout = async () => {
     setLogoutOpen(false);
     skipAutoPasskeyOnce();
+    forgetRedirectAfterLogin(); // наступний вхід — із «Запису», а не звідси
+    // Прибираємо push цього пристрою, поки ще маємо права; без мережі не чекаємо довше 2,5 с
+    await Promise.race([import("../../firebase/push").then(m => m.dropPushToken(user.uid)).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
     try { await signOut(); } catch { /* ігноруємо */ }
     window.location.href = import.meta.env.BASE_URL || "/";
   };
@@ -305,7 +319,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
               const origin = window.location.origin;
               const link = slug ? `${origin}${import.meta.env.BASE_URL}i/${slug}/?ref=${user.uid}` : `${origin}${import.meta.env.BASE_URL}?ref=${user.uid}`;
               navigator.clipboard.writeText(link)
-                .then(() => showToast("Посилання скопійовано!"))
+                .then(() => showToast("Посилання скопійовано!", "success"))
                 .catch(() => showToast("Скопіюйте: " + link));
             }}
             className="edit-save"
@@ -318,7 +332,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
                 const slug = getCurrentSlug();
                 const origin = window.location.origin;
                 const link = slug ? `${origin}${import.meta.env.BASE_URL}i/${slug}/?ref=${user.uid}` : `${origin}${import.meta.env.BASE_URL}?ref=${user.uid}`;
-                navigator.share({ title: 'Juno', text: 'Запишись онлайн!', url: link }).catch(() => {});
+                navigator.share({ title: 'Juno', text: tr('Запишись онлайн!'), url: link }).catch(() => {});
               }}
               className="edit-cancel"
             >
@@ -357,7 +371,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
             </button>
             <button
               className="edit-cancel"
-              onClick={() => navigator.clipboard.writeText(calFeed).then(() => showToast("Посилання скопійовано!")).catch(() => showToast("Скопіюйте: " + calFeed))}
+              onClick={() => navigator.clipboard.writeText(calFeed).then(() => showToast("Посилання скопійовано!", "success")).catch(() => showToast("Скопіюйте: " + calFeed))}
             >
               <MetalIcon name="copy" size={20}/>Копіювати
             </button>

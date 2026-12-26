@@ -3,13 +3,13 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../hooks/useTheme'
 import { useSalonMode } from '../hooks/useSalonMode'
-import { getAdminSettings, getApprovedReviews, getAdminServices, getUpcomingFreeSlots, subscribeMasters } from '../firebase/db'
+import { getAdminSettings, getApprovedReviews, getAdminServices, getUpcomingFreeSlots, subscribeMasters, getCurrentIid } from '../firebase/db'
 import { parseYMD, getDayName, getMonthShort, formatDateYMD } from '../utils/date'
 import './Landing.css'
 import { cur as curSym } from '../currency'
 import { salonNow } from '../tz'
 import { MetalIcon } from '../MetalIcon'
-import { durText } from '../utils/units.js'
+import { durText, plural } from '../utils/units.js'
 import { LEGAL_READY } from '../legal.js'
 
 // Та сама палітра, що й у виборі кольору послуги в адмінці (colorId) —
@@ -133,7 +133,8 @@ export default function Landing({ user, profile }) {
   const goBook = () => nav(user && profile ? '/cabinet' : '/book')
   const goBookSlot = (s) => {
     if (!s) return goBook()
-    const target = `?date=${s.date}&time=${s.time}`
+    // Салон: ці місця — з календаря власника, тож ведемо саме до нього
+    const target = `?date=${s.date}&time=${s.time}${masters.length > 1 ? `&master=${getCurrentIid()}` : ''}`
     nav((user && profile ? '/cabinet' : '/book') + target)
   }
 
@@ -242,7 +243,7 @@ export default function Landing({ user, profile }) {
             <div className="next-slot-big">{slotDayLabel(nearestSlot.date)}, {slotDateShort(nearestSlot.date)} · {nearestSlot.time}</div>
             <div className="fg-muted fg-center next-slot-sub">
               {upcomingSlots.length > 1
-                ? `Ще ${upcomingSlots.length - 1} вільних варіантів цього тижня`
+                ? `Ще ${upcomingSlots.length - 1} ${plural(upcomingSlots.length - 1, ['вільний варіант', 'вільні варіанти', 'вільних варіантів'])}`
                 : 'Встигни записатись, поки є місце'}
             </div>
             <button className="fg-btn fg-btn--primary next-slot-cta" onClick={() => goBookSlot(nearestSlot)}><MetalIcon name="calendar" size={20}/>Забронювати</button>

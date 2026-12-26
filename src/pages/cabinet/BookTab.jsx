@@ -5,19 +5,19 @@ import CalLegend from './CalLegend'
 import { createPortal } from 'react-dom'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
 import { prepayAmount, payDueAt, prepayOn, dueLabel } from '../../utils/prepay'
-import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getCurrentIid, getCalToken } from '../../firebase/db'
+import { subscribeSlotsForDate, createBooking, joinQueue, leaveQueue, subscribeQueueInfo, getAdminSettings, getAdminServices, subscribeMasterSettings, claimSlot, claimReservedSlot, subscribeGroupSeats, joinGroupSeat, newBookingId, getMyIntake, saveMyIntake, getMyPackages, setViewingSlot, clearViewingSlot, subscribeMonthAvailability, subscribeMasters, getMasterWorks, setClientMaster, getClientMaster, releaseClaim, getCurrentIid, getCalToken } from '../../firebase/db'
 import { getMonthGrid, getMonthName, getMonthGen, formatDateYMD, isPast, isSameDay, parseYMD } from '../../utils/date'
 import { getInitials, pluralize } from '../../utils/format'
 import { googleCalendarLink, downloadICS } from '../../utils/calendar'
-import { isGroupService, capacityOf, groupKeyOf, seatTimeKey, canJoinGroup, seatsLeft, seatsLabel } from '../../groups'
+import { isGroupService, capacityOf, groupKeyOf, seatNodeKey, canJoinGroup, seatsLeft, seatsLabel } from '../../groups'
 import { normPackages, pickPackage, expiresLabel } from '../../packages'
 import { normIntake, answersOf, missingRequired, intakeNeeded, buildItems, YES, NO } from '../../intake'
 import { normAddons, pickAddons, addonsTotals, addonsSnapshot, addonsLabel, bufferOf, rangeTaken, rangeSurcharge } from '../../addons'
 import { useToast } from '../../hooks/useToast'
 import './BookTab.css'
 import { money } from '../../currency'
-import { salonMs, salonNow } from '../../tz'
-import { lunchForDate, tooCloseBooking } from '../../utils/bookingLimits'
+import { getTz, salonMs, salonNow } from '../../tz'
+import { lunchForDate, tooCloseBooking, stickyChecker, servicePriceOn } from '../../utils/bookingLimits'
 import { MetalIcon } from '../../MetalIcon'
 import PhotoViewer from './PhotoViewer'
 import { durText, durClock, minutesText, minutesAcc, daysText } from '../../utils/units.js'
@@ -31,13 +31,6 @@ const FALLBACK_SERVICES = [
 const SERVICE_COLORS = {
   green:'#7ed957', yellow:'#f7c948', blue:'#5b9bff', purple:'#c084fc', red:'#ff5a3c',
   teal:'#2dd4bf', pink:'#f472b6', orange:'#fb923c', indigo:'#818cf8', lime:'#a3e635',
-}
-
-// Ціна послуги на дату запису: заплановану зміну (nextPrice з дати nextPriceFrom) задає майстер в «Послугах»
-function servicePriceOn(svc, dateStr) {
-  if (!svc) return 0
-  if (svc.nextPrice != null && svc.nextPriceFrom && dateStr && dateStr >= svc.nextPriceFrom) return svc.nextPrice
-  return svc.price || 0
 }
 
 // Прибираємо дублювання тривалості з назви на плитці ("Стандарт 1 год" → "Стандарт") —
@@ -137,7 +130,14 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   const [successData, setSuccessData] = useState(null) // {type:'booking'|'queue', date, time, service, duration}
   const [studentNote, setStudentNote] = useState("")
 
-  useEffect(() => { setSelectedTime2(null) }, [selectedService?.id])
+  // Інша послуга — інша тривалість: обраний час може її не вміщати, тож обираємо знову (крім першого завантаження — час із посилання)
+  const prevSvcId = useRef(null)
+  useEffect(() => {
+    setSelectedTime2(null)
+    const id = selectedService?.id || null
+    if (prevSvcId.current && id && prevSvcId.current !== id) setSelectedTime(null)
+    if (id) prevSvcId.current = id
+  }, [selectedService?.id])
   useEffect(() => {
     if (!user?.uid) return
     getMyPackages(user.uid).then(v => setPackages(normPackages(v))).catch(() => {})
@@ -155,6 +155,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   const salonMode = masters.length > 1
   const ownerId = getCurrentIid()
   const masterBooking = pickedMaster && pickedMaster !== ownerId ? pickedMaster : undefined // для власника поле не пишемо
+  const seatKey = (time) => seatNodeKey(time, masterBooking) // група — окрема в кожного майстра
   const pickMaster = (id) => {
     msUnsub.current?.(); setMasterMs(null)
     msUnsub.current = id === getCurrentIid() ? null : subscribeMasterSettings(id, setMasterMs)
@@ -167,7 +168,10 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     if (!salonMode || pickedMaster) return
     let saved = notifParams?.master || null // пуш про звільнений слот веде у календар того майстра
     if (!saved || !masters.some(m => m.id === saved)) { try { saved = localStorage.getItem(`dp_master_${ownerId}`) } catch { /* ignore */ } }
-    if (saved && masters.some(m => m.id === saved)) pickMaster(saved)
+    if (saved && masters.some(m => m.id === saved)) {
+      pickMaster(saved)
+      if (saved === notifParams?.master && notifParams?.time) setSelectedTime(notifParams.time) // час із посилання — у календарі саме цього майстра
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salonMode, masters])
   const needMaster = salonMode && !pickedMaster
@@ -215,17 +219,17 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   const addonHours = addonTot.minutes / 60
   const bufferMin = bufferOf(selectedService)
   // Пакет, з якого можна списати запис на цю послугу в обрану дату (найближчий за терміном)
-  const pkgAvail = selectedService ? pickPackage(packages, selectedService.id, selectedDate ? formatDateYMD(selectedDate) : undefined) : null
+  const pkgAvail = selectedService ? pickPackage(packages, selectedService.id, selectedDate ? formatDateYMD(selectedDate) : undefined, getTz()) : null
   const pkgOn = !!pkgAvail && usePackage
   // Тривалість запису = послуга + допуслуги (округлено, щоб 65 хв не давали 1.0833333…)
   const durationHours = Math.round((baseHours + addonHours) * 10000) / 10000
   // Базова ціна запису заданої тривалості (індивідуальна ціна або тариф послуги), без надбавки/знижки
-  const lessonBase = (hours) => customPriceAmt != null
-    ? Math.round(customPriceAmt * hours)
+  const lessonBase = (hours, custom = customPriceAmt) => custom != null
+    ? Math.round(custom * hours)
     : Math.round(servicePriceOn(selectedService, formatDateYMD(selectedDate)) * (hours / baseDurationHours))
-  const lessonPrice = (hours, surcharge = 0) => customPriceAmt != null
-    ? lessonBase(hours) + surcharge
-    : applyDiscount(lessonBase(hours) + surcharge, hours)
+  const lessonPrice = (hours, surcharge = 0, custom = customPriceAmt, disc = discountAmt) => custom != null
+    ? lessonBase(hours, custom) + surcharge
+    : disc > 0 ? Math.max(0, Math.round(lessonBase(hours, custom) + surcharge - disc * hours)) : lessonBase(hours, custom) + surcharge
 
   function getLunchForDate(date) {
     return lunchForDate(adminSettings, date)
@@ -347,6 +351,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     return subscribeGroupSeats(formatDateYMD(selectedDate), setGroupSeats)
   }, [selectedDate])
 
+  // Черга — своя на кожен день і в кожного майстра: позначки попереднього дня не лишаємо
+  useEffect(() => { setQueueMap({}) }, [selectedDate, pickedMaster])
   // Підписка на чергу для всіх зайнятих слотів
   useEffect(() => {
     if (!selectedDate) return
@@ -367,19 +373,22 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   useEffect(() => {
     if (!selectedDate || !selectedTime || !user?.uid) return
     const dateStr = formatDateYMD(selectedDate)
-    setViewingSlot(dateStr, selectedTime, user.uid).catch(() => {})
-    return () => { clearViewingSlot(dateStr, selectedTime, user.uid).catch(() => {}) }
+    const m = getClientMaster() // при зміні майстра знімаємо позначку в попереднього, а не в нового
+    setViewingSlot(dateStr, selectedTime, user.uid, m).catch(() => {})
+    return () => { clearViewingSlot(dateStr, selectedTime, user.uid, m).catch(() => {}) }
   }, [selectedDate, selectedTime, user?.uid])
 
+  const [monthLoaded, setMonthLoaded] = useState(false) // місяць прочитано (порожній місяць — теж прочитаний)
   useEffect(() => {
-    setMonthAvail({})
+    setMonthAvail({}); setMonthLoaded(false)
     const unsub = subscribeMonthAvailability(
       viewMonth.getFullYear(),
       viewMonth.getMonth(),
-      avail => setMonthAvail(avail)
+      avail => { setMonthAvail(avail); setMonthLoaded(true) },
+      { vip: isVipStudent, priv: isPrivateStudent }
     )
     return unsub
-  }, [viewMonth, pickedMaster])
+  }, [viewMonth, pickedMaster, isVipStudent, isPrivateStudent])
 
   const days = useMemo(() => getMonthGrid(viewMonth.getFullYear(), viewMonth.getMonth()), [viewMonth])
 
@@ -401,8 +410,13 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       setSelectedTime2(null)
       return
     }
-    if (slot.available === false && groupSeats[seatTimeKey(slot.time)] && isGroup) {
-      showToast('Група заповнена — оберіть інший час')
+    if (slot.available === false && isGroup) {
+      // Черги на групові послуги немає: місце в групі звільняється окремо від часу
+      showToast(groupSeats[seatKey(slot.time)] ? 'Група заповнена — оберіть інший час' : 'Цей час зайнято — оберіть інший')
+      return
+    }
+    if (slot.available === false && !user) {
+      showToast('Щоб стати в чергу, увійдіть у кабінет')
       return
     }
     if (slot.available === false) {
@@ -483,6 +497,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       return
     }
     const startTime = selectedTime2 && timeToMin(selectedTime2) < timeToMin(selectedTime) ? selectedTime2 : selectedTime
+    // Ціна — за умовами того, хто записується: гість міг щойно підтвердити номер свого акаунта зі знижкою
+    const myDiscount = Number(meProfile.discount) || 0
+    const myCustom = meProfile.customPrice > 0 ? Number(meProfile.customPrice) : null
     const slotDt = new Date(selectedDate)
     const [slotH, slotM] = startTime.split(':').map(Number)
     slotDt.setHours(slotH, slotM, 0, 0)
@@ -496,7 +513,19 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       showToast('Ви вже записані на цей час')
       return
     }
+    // Час міг зникнути, поки його обирали (майстер закрив, хтось записався), або прийти з посилання: звіряємо з тим, що зараз пропонуємо
+    const startNode = slots[`slot${startTime.replace(':', '')}`]
+    const shown = slotsList.find(s => s.time === startTime)
+    const stillOk = !!startNode?.offeredTo?.[me.uid] || (!!shown && shown.available !== false && !shown.vipBlocked
+      && (!selectedTime2 || (fitsAt(startNode, addonTot.minutes, 2) && !isBlockedByLunch(startTime, durationHours))))
+    if (!stillOk) {
+      setSelectedTime(null); setSelectedTime2(null)
+      showToast('Цей час уже недоступний. Оберіть інший.')
+      return
+    }
     setSubmitting(true)
+    let claimedDur = 0 // зайняли час — якщо запис не створиться, звільняємо
+    const claimMaster = getClientMaster()
     try {
       const dateStr = formatDateYMD(selectedDate)
       const [bh, bm] = startTime.split(':').map(Number)
@@ -519,17 +548,18 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       // Запис за пакетом: послуга (з надбавкою) оплачена пакетом, платяться лише допуслуги
       const totalPrice = (pkgOn ? 0 : (fixedPrice != null
         ? fixedPrice
-        : lessonPrice(baseHours, surcharge))) + addonTot.price
+        : lessonPrice(baseHours, surcharge, myCustom, myDiscount))) + addonTot.price
       const currentSlot = slots[`slot${startTime.replace(':', '')}`]
       const isOfferedToMe = !!currentSlot?.offeredTo?.[me?.uid]
       // Атомарно займаємо весь діапазон
       // Групова послуга: приєднуємось до наявної групи (слоти вже зайняті) або створюємо нову
-      const joiningGroup = isGroup && canJoinGroup(groupSeats[seatTimeKey(startTime)], selectedService.id)
+      const joiningGroup = isGroup && canJoinGroup(groupSeats[seatKey(startTime)], selectedService.id)
       if (joiningGroup) {
         // слоти групи вже зайняті — потрібне лише місце (займається нижче)
       } else {
         // Пропозицію з черги можуть мати кілька клієнтів (режим «Розсилка», прострочені запрошення) — теж займаємо атомарно
-        const claimed = await claimSlot(dateStr, startTime, durationHours, adminSettings.interval || 30, bufferMin)
+        const claimed = await claimSlot(dateStr, startTime, durationHours, adminSettings.interval || 30, bufferMin, claimMaster)
+        if (claimed) claimedDur = durationHours
         if (!claimed) {
           showToast('Цей слот щойно зайняли. Оберіть інший час.')
           setSubmitting(false)
@@ -539,8 +569,9 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       let bookingId
       if (isGroup) {
         bookingId = newBookingId(me.uid)
-        const seated = await joinGroupSeat(dateStr, startTime, selectedService.id, capacityOf(selectedService), bookingId, me.uid)
+        const seated = await joinGroupSeat(dateStr, startTime, selectedService.id, capacityOf(selectedService), bookingId, me.uid, claimMaster)
         if (!seated) {
+          if (claimedDur) releaseClaim(dateStr, startTime, claimedDur, bufferMin, claimMaster).catch(() => {})
           showToast('Не вдалося зайняти місце в групі — можливо, місця вже закінчились. Оберіть інший час.')
           setSubmitting(false)
           return
@@ -558,7 +589,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         masterId: masterBooking,
         price: totalPrice || undefined,
         surcharge: (pkgOn || fixedPrice != null) ? undefined : (surcharge || undefined),
-        discountAmt: (pkgOn || fixedPrice != null || customPriceAmt != null) ? undefined : (discountAmt || undefined),
+        discountAmt: (pkgOn || fixedPrice != null || myCustom != null) ? undefined : (myDiscount || undefined),
         durationHours,
         packageId: pkgOn ? pkgAvail.id : undefined,
         packageName: pkgOn ? pkgAvail.name : undefined,
@@ -569,23 +600,28 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         phone: meProfile.phone || me.phoneNumber,
         studentNote: studentNote.trim() || undefined,
       })
+      claimedDur = 0
       setStudentNote("")
       if (isOfferedToMe) {
-        await claimReservedSlot(dateStr, startTime, me.uid)
+        await claimReservedSlot(dateStr, startTime, me.uid, claimMaster).catch(() => {}) // запис уже є
       }
       setSelectedTime(null)
       setSelectedTime2(null)
-      setSuccessData({ type: 'booking', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: startTime, service: selectedService, surcharge, durationHours, baseHours, price: totalPrice, addons: chosenAddons, addonsPrice: addonTot.price, packageName: pkgOn ? pkgAvail.name : null, pending: !!adminSettings.pendingEnabled,
+      setSuccessData({ type: 'booking', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: startTime, service: selectedService, surcharge: fixedPrice != null ? 0 : surcharge, discount: fixedPrice != null || myCustom != null ? 0 : myDiscount * baseHours, durationHours, price: totalPrice, addons: chosenAddons, addonsPrice: addonTot.price, packageName: pkgOn ? pkgAvail.name : null, pending: !!adminSettings.pendingEnabled || !!me.isAnonymous,
         prepay: (prepayOn(adminSettings) && !pkgOn && !isGroup && prepayAmount(totalPrice)) ? { amount: prepayAmount(totalPrice), due: payDueAt(Date.now(), salonMs(dateStr, startTime)), link: adminSettings.prepayLink } : null })
     } catch (e) {
+      if (claimedDur) releaseClaim(formatDateYMD(selectedDate), startTime, claimedDur, bufferMin, claimMaster).catch(() => {})
       showToast('Помилка: ' + e.message)
     } finally {
       setSubmitting(false)
     }
   }
 
+  // Ціна запису з черги: як і звичайного, але без допуслуг (їх у черзі не обирають)
+  const queuePrice = dialogSlot && typeof dialogSlot.totalPrice === 'number' ? Math.max(0, dialogSlot.totalPrice - (addonTot?.price || 0)) : undefined
+
   const handleJoinQueue = async () => {
-    if (!dialogSlot || !selectedDate || !selectedService) return
+    if (!dialogSlot || !selectedDate || !selectedService || !user) return
     const slotDt = new Date(selectedDate)
     const [slotH, slotM] = (dialogSlot.time || '0:0').split(':').map(Number)
     slotDt.setHours(slotH, slotM, 0, 0)
@@ -606,11 +642,11 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       await joinQueue(user.uid, dateStr, dialogSlot.time, selectedService.type, queueDur, profile?.name || '', profile?.phone || user?.phoneNumber || '', {
         serviceId: selectedService.id,
         serviceName: selectedService.name,
-        price: typeof dialogSlot.totalPrice === 'number' ? Math.max(0, dialogSlot.totalPrice - (addonTot?.price || 0)) : undefined,
+        price: queuePrice,
         bufferMin,
       })
       setDialogSlot(null)
-      setSuccessData({ type: 'queue', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: dialogSlot.time, service: selectedService, durationHours: queueDur, surcharge: dialogSlot.surcharge || 0 })
+      setSuccessData({ type: 'queue', masterName: salonMode ? masters.find(m => m.id === pickedMaster)?.name : undefined, date: formatDateYMD(selectedDate), time: dialogSlot.time, service: selectedService, durationHours: queueDur, price: queuePrice, surcharge: 0, discount: 0 })
     } catch (e) {
       showToast('Помилка: ' + e.message)
     } finally {
@@ -668,20 +704,8 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
     }
 
 
-    // "Липкий час" — як в ID4: ВИМКНЕНО за замовчуванням (раніше тут було "!== false", тобто
-    // увімкнено, навіть якщо адмін його ніколи не вмикав — і в клієнта лишались лише слоти
-    // впритул до запису самого клієнта). Коли адмін вмикає — показуємо вільні слоти лише впритул
-    // до вже зайнятих (по ВСІХ записах дня з slots, а не лише власних клієнта).
-    const stickyEnabled = !!adminSettings.stickyTimeEnabled
-    const stickyMode = adminSettings.stickyTime || 'both'
-    const takenIntervals = Object.values(slots)
-      .filter(s => s.available === false && s.time)
-      .map(s => { const start = timeToMin(s.time); return { start, end: start + (s.durMin || 60) } })
-    const dayStartTimes = Object.values(slots).map(s => timeToMin(s.time))
-    const dayStartMin = dayStartTimes.length ? Math.min(...dayStartTimes) : null
-    const { lunchEnabled: dayLunchEnabled, lunchStart: dayLunchStart, lunchEnd: dayLunchEnd } = getLunchForDate(selectedDate)
-    const lunchEndMin = dayLunchEnabled ? dayLunchEnd * 60 : null
-    const lunchStartMin = dayLunchEnabled ? dayLunchStart * 60 : null
+    // «Липкий час» — вільні слоти лише впритул до зайнятих (utils/bookingLimits.js; той самий відбір — і при перенесенні)
+    const stickyOk = stickyChecker(adminSettings, slots, selectedDate)
 
     return Object.values(slots)
       .filter(slot => !!(slot.time))
@@ -704,7 +728,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         const [th, tm] = (slot.time || '0:0').split(':').map(Number)
         const slotStartMin = th * 60 + tm
         // Групова послуга: слот уже зайнятий групою цієї послуги, але в ній є вільні місця — можна приєднатись
-        const seatNode = isGroup ? groupSeats[seatTimeKey(slot.time)] : null
+        const seatNode = isGroup ? groupSeats[seatKey(slot.time)] : null
         const joinGroup = !!seatNode && canJoinGroup(seatNode, selectedService?.id)
         // Тривалість цього слота (адмін міг розтягнути його) — вона ж і тривалість послуги в записі
         const slotDurHours = slotDurOf(slot)
@@ -725,15 +749,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
           const bEnd = bStart + (b.durationHours || 1) * 60
           return slotMin >= bStart && slotMin < bEnd
         })
-        const slotDurMin = slotDurHours * 60
-        const isSticky = !stickyEnabled || takenIntervals.length === 0 || slot.available === false || slotStartMin === dayStartMin
-          || (stickyMode !== 'before' && slotStartMin === lunchEndMin)
-          || (stickyMode !== 'after'  && slotStartMin + slotDurMin === lunchStartMin)
-          ? true
-          : takenIntervals.some(iv =>
-              (stickyMode !== 'after'  && slotStartMin + slotDurMin === iv.start) ||
-              (stickyMode !== 'before' && slotStartMin === iv.end)
-            )
+        const isSticky = slot.available === false || stickyOk(slotStartMin, slotDurHours * 60)
         return {
           ...slot,
           ...(joinGroup ? { available: true, joinGroup: true, groupLeft: seatsLeft(seatNode) } : {}),
@@ -769,7 +785,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
       .filter(slot => {
         // Для заблокованих слотів: показуємо тільки кожен годинний блок від старту бронювання.
         // Наприклад, бронювання 17:30 (2г) → показуємо 17:30 і 18:30, ховаємо 18:00 і 19:00.
-        if (slot.available !== false) return true
+        if (slot.available !== false || slot.isExactlyMine || slot.offeredTo?.[user?.uid]) return true
         const [h, m] = (slot.time || '0:0').split(':').map(Number)
         let curMin = h * 60 + m
         while (curMin >= 30) {
@@ -788,7 +804,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
         return slotDt > salonNow()
       })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slots, baseDurationHours, adminSettings, profile?.isVip, profile?.discount, profile?.customPrice, selectedDate, selectedService, addonIds, pkgOn, groupSeats, bookingsData.upcoming])
+  }, [slots, baseDurationHours, adminSettings, profile?.isVip, profile?.discount, profile?.customPrice, selectedDate, selectedService, addonIds, pkgOn, groupSeats, pickedMaster, bookingsData.upcoming])
 
   const nextLesson = useMemo(() => {
     const now = +salonNow()
@@ -867,7 +883,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               const isToday = isSameDay(d, today)
               const selected = selectedDate && isSameDay(d, selectedDate)
               const dateStr = formatDateYMD(d)
-              const availLoaded = Object.keys(monthAvail).length > 0
+              const availLoaded = monthLoaded
               const avail = monthAvail[dateStr]      // undefined=loading, null=empty, 'free'/'partial'/'full'
               const dayClass = disabled ? '' :
                 avail === undefined ? (availLoaded ? 'day-none' : 'has-slots') :  // завантаження — нейтрально; день відсутній у завантаженому місяці — без слотів
@@ -876,10 +892,10 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                 <button
                   key={i}
                   className={`cal-day ${disabled ? 'disabled' : ''} ${isToday ? 'today' : ''} ${selected ? 'selected' : ''} ${dayClass}`}
-                  onClick={() => { if (!disabled) { setLoading(true); setSelectedDate(d) } }}
+                  onClick={() => { if (!disabled && !selected) { setLoading(true); setSelectedDate(d) } }}
                   disabled={disabled}
                   aria-pressed={!!selected}
-                  aria-label={`${d.getDate()} ${getMonthGen(d.getMonth())}: ${disabled ? 'недоступно' : avail === 'free' ? 'вільно' : avail === 'partial' ? 'мало вільних' : avail === 'full' ? 'зайнято' : avail === null ? 'немає записів' : 'завантаження'}`}
+                  aria-label={`${d.getDate()} ${getMonthGen(d.getMonth())}: ${disabled ? 'недоступно' : avail === 'free' ? 'вільно' : avail === 'partial' ? 'мало вільних' : avail === 'full' ? 'зайнято' : avail === null || availLoaded ? 'немає записів' : 'завантаження'}`}
                 >
                   {d.getDate()}
                 </button>
@@ -932,7 +948,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
           <MetalIcon name="ticket" size={26}/>
           <div className="fg-grow">
             <div className="fg-text cab-note-title" style={{color:'var(--green)'}}>
-              Передоплачено {profile.lessonBalance} {profile.lessonBalance === 1 ? 'запис' : profile.lessonBalance < 5 ? 'записи' : 'записів'}
+              Передоплачено {profile.lessonBalance} {pluralize(profile.lessonBalance, ['запис', 'записи', 'записів'])}
             </div>
             <div className="fg-muted">Бронюйте — записи вже оплачені</div>
           </div>
@@ -973,7 +989,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
             {masters.map(m => {
               const on = m.id === pickedMaster
               return (
-                <button key={m.id} type="button" onClick={() => pickMaster(m.id)} className={`master-tile${on ? ' on' : ''}`} style={{ '--mc': m.color }}>
+                <button key={m.id} type="button" onClick={() => !on && pickMaster(m.id)} className={`master-tile${on ? ' on' : ''}`} style={{ '--mc': m.color }}>
                   <span className="master-dot" />
                   <span className="master-name">{m.name}</span>
                 </button>
@@ -1064,11 +1080,11 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                 {slotsList.map(slot => {
                   const q = queueMap[slot.time]
                   const isAvailable = slot.available !== false
-                  const isMyQueue = q?.mine
                   const isSelected = selectedTime === slot.time || selectedTime2 === slot.time
                   const isLunch = slot.lunchBlocked
                   const isOverlap = slot.overlapBlocked
                   const isMyReserved = !!(slot.offeredTo?.[user?.uid])
+                  const isMyQueue = !isAvailable && !isMyReserved && q?.mine // слот уже вільний або запропонований мені — можна записатись
                   const isVipLocked = slot.vipBlocked
                   const isMyBooked = slot.isMyBooked
                   const isExactlyMine = slot.isExactlyMine
@@ -1104,7 +1120,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                         ) : isMyQueue ? (
                           <div className="slot-queue">
                             <MetalIcon name="user" size={10} color="currentColor"/>
-                            <span className="slot-queue-num">ти {q.position}-й</span>
+                            <span className="slot-queue-num">{`ти ${q.position}-й`}</span>
                           </div>
                         ) : q?.count > 0 ? (
                           <QueueIcons n={q.count} />
@@ -1150,7 +1166,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                 }).length
                 return busyN > 0 || showTaken ? (
                   <button className="fg-btn" onClick={() => setShowTaken(v => !v)}>
-                    {showTaken ? 'Сховати зайняті' : `Зайняті (${busyN}) — стати в чергу`}
+                    {showTaken ? 'Сховати зайняті' : user && !isGroup ? `Зайняті (${busyN}) — стати в чергу` : `Показати зайняті (${busyN})`}
                   </button>
                 ) : null
               })()}
@@ -1168,7 +1184,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               {/* одна підказка замість двох: про чергу — коли видно зайняті, про подвійний слот — для годинних послуг */}
               {(showTaken || baseDurationHours === 1) && (
                 <Hint>
-                  {showTaken && 'Оберіть зайнятий час, щоб стати в чергу — повідомимо, коли звільниться.'}
+                  {showTaken && user && !isGroup && 'Оберіть зайнятий час, щоб стати в чергу — повідомимо, коли звільниться.'}
                   {showTaken && baseDurationHours === 1 && ' '}
                   {baseDurationHours === 1 && 'Потрібно більше часу? Оберіть два сусідні слоти — вони об\'єднаються.'}
                 </Hint>
@@ -1356,17 +1372,15 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
               )}
               <div className="dialog-info-row" style={{borderTop:'1px solid var(--border)', paddingTop:10, marginTop:4}}>
                 <span className="lbl">Тривалість</span>
-                <span className="val">{Number.isInteger(successData.durationHours)
-                  ? `${successData.durationHours} ${successData.durationHours === 1 ? 'година' : 'години'}`
-                  : formatDurShort(Math.round(successData.durationHours * 60))}</span>
+                <span className="val">{formatDurShort(Math.round(successData.durationHours * 60))}</span>
               </div>
-              {successData.service?.price > 0 && (
+              {successData.price > 0 && (
                 <div className="dialog-info-row">
                   <span className="lbl">Ціна</span>
                   <span className="val" style={{color:'var(--gold)'}}>
-                    {money(successData.price != null ? successData.price : lessonPrice(successData.durationHours, successData.surcharge || 0), ' ')}
+                    {money(successData.price, ' ')}
                     {successData.surcharge > 0 && !successData.packageName && <span style={{fontSize:'var(--fs-xs)', color:'var(--gold)'}}> (+{money(successData.surcharge)})</span>}
-                    {customPriceAmt == null && discountAmt > 0 && !successData.packageName && <span style={{fontSize:'var(--fs-xs)', color:'var(--ok)', marginLeft:4}}>−{money(discountAmt * (successData.baseHours ?? successData.durationHours))}</span>}
+                    {successData.discount > 0 && !successData.packageName && <span style={{fontSize:'var(--fs-xs)', color:'var(--ok)', marginLeft:4}}>−{money(successData.discount)}</span>}
                   </span>
                 </div>
               )}
@@ -1435,7 +1449,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                 <span className="lbl">Час</span>
                 <span className="val">{dialogSlot.time}</span>
               </div>
-              {dialogSlot.surcharge > 0 && (
+              {dialogSlot.fixedPrice == null && dialogSlot.totalSurcharge > 0 && (
                 <>
                   <div className="dialog-info-row">
                     <span className="lbl">Базова ціна</span>
@@ -1443,7 +1457,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                   </div>
                   <div className="dialog-info-row">
                     <span className="lbl" style={{color:'var(--gold)'}}><span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="bolt" size={16}/>Надбавка</span></span>
-                    <span className="val" style={{color:'var(--gold)'}}>+{money(dialogSlot.surcharge)}</span>
+                    <span className="val" style={{color:'var(--gold)'}}>+{money(dialogSlot.totalSurcharge)}</span>
                   </div>
                   {customPriceAmt == null && discountAmt > 0 && (
                     <div className="dialog-info-row">
@@ -1453,7 +1467,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                   )}
                   <div className="dialog-info-row" style={{borderTop:'1px solid rgba(255,255,255,0.07)', marginTop:4, paddingTop:4}}>
                     <span className="lbl" style={{fontWeight:'var(--fw-bold)'}}>Разом</span>
-                    <span className="val" style={{fontWeight:'var(--fw-bold)'}}>{money(lessonPrice(dialogSlot.slotDurHours || baseDurationHours, dialogSlot.surcharge))}</span>
+                    <span className="val" style={{fontWeight:'var(--fw-bold)'}}>{money(queuePrice)}</span>
                   </div>
                 </>
               )}

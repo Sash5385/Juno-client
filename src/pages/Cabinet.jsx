@@ -25,6 +25,7 @@ import './Cabinet.css'
 import { MetalIcon } from '../MetalIcon'
 import { useFeedbackReplies } from '../feedbackReplies'
 import { minutesText } from '../utils/units.js'
+import { salonMs } from '../tz'
 
 const TAB_COMPONENT_KEYS = ['book', 'bookings', 'progress', 'queue', 'chat', 'notifications', 'profile']
 
@@ -112,6 +113,9 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
     setLastSeenTs(now)
   }
 
+  // Відкрили «Записи» напряму (з push або після гостьового запису) — позначка «нове» теж гасне
+  useEffect(() => { if (activeTab === 'bookings') markBookingsSeen() }, [activeTab, bookingsData.bookings]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const markNotifsSeen = () => {
     if (!notifLsKey) return
     const now = Date.now()
@@ -132,7 +136,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
   useEffect(() => {
     if (!user?.uid) return
     return subscribeUserQueue(user.uid, slots => {
-      setUserQueue(slots.filter(s => s.status !== 'booked' && s.status !== 'declined'))
+      setUserQueue(slots.filter(s => s.status !== 'booked' && s.status !== 'declined' && s.status !== 'archived' && salonMs(s.date, s.time) > Date.now()))
     })
   }, [user?.uid])
 

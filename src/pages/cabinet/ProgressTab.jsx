@@ -4,6 +4,7 @@ import { money } from '../../currency'
 import { salonNow } from '../../tz'
 import { debtOf, lessonEndMs } from '../../hooks/useBookings'
 import { MetalIcon } from '../../MetalIcon'
+import { plural, BOOKINGS } from '../../utils/units.js'
 
 export default function ProgressTab({ user, profile, bookingsData }) {
   const { bookings } = bookingsData || { bookings: [] };
@@ -29,7 +30,7 @@ export default function ProgressTab({ user, profile, bookingsData }) {
       {(() => {
         const today = salonNow().toLocaleDateString('sv-SE'); // дата салону, не UTC
         const next = bookings
-          .filter(b => b.status === 'confirmed' && b.date >= today)
+          .filter(b => b.status === 'confirmed' && lessonEndMs(b) > Date.now())
           .sort((a,b) => a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||''))[0];
         if (!next) return null;
         const [,mm,dd] = next.date.split('-');
@@ -57,7 +58,7 @@ export default function ProgressTab({ user, profile, bookingsData }) {
             <div className="fg-grow">
               <div className="fg-label">Залишок записів</div>
               <div className="fg-h2">
-                {profile.lessonBalance} {profile.lessonBalance === 1 ? 'запис' : profile.lessonBalance < 5 ? 'записи' : 'записів'}
+                {profile.lessonBalance} {plural(profile.lessonBalance, BOOKINGS)}
               </div>
               <div className="fg-muted">Передоплачених записів</div>
             </div>

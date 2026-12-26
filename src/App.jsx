@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { saveRedirectAfterLogin } from './utils/redirectAfterLogin'
+import { peekRedirectAfterLogin, saveRedirectAfterLogin } from './utils/redirectAfterLogin'
 
 // Неавторизований вхід за глибоким посиланням (напр. пуш ?review=...) — запам'ятати ціль і повернутись після входу
 function SaveRedirect({ to }) {
@@ -31,7 +31,6 @@ import { useAppUpdate } from './hooks/useAppUpdate'
 import { useLicense, isLicenseReadOnly, LicenseContext } from './hooks/useLicense'
 import { useToast } from './hooks/useToast'
 import { consumeBackHandler } from './hooks/useBackButton'
-import { APP_VERSION } from './version.js'
 import { DEMO, DEMO_IID, DEMO_SLUG } from './demo/demoMode'
 
 // Сторінки вантажимо ліниво: на старті — лише потрібна, решта окремими файлами (швидший перший показ)
@@ -210,7 +209,18 @@ export default function App() {
         const str = p.toString()
         return str ? '?' + str : ''
       }
-      resolveSlug(slug).then(iid => {
+      // Немає мережі — це ще не «недійсне посилання»: беремо збереженого майстра або пробуємо знову
+      const tryResolve = async () => {
+        for (let wait = 1000; ; wait = Math.min(wait * 2, 10000)) {
+          try { return await resolveSlug(slug) } catch (e) {
+            const st = loadStoredTenant()
+            if (st && st.slug === slug) return st.iid
+            if (/permission/i.test(String(e?.code || e?.message || ''))) throw e
+            await new Promise(r => setTimeout(r, wait))
+          }
+        }
+      }
+      tryResolve().then(iid => {
         const rest = m ? (location.pathname.slice(m[0].length) || '/') : location.pathname
         if (iid) {
           setCurrentTenant(iid, slug)
@@ -287,7 +297,7 @@ export default function App() {
     if (tenantIid === undefined) return // ще визначаємо майстра
     if (!tenantIid) { setLoading(false); return } // посилання-майстра нема
     const unsub = onAuthStateChanged(auth, async (u) => {
-      setUser(u)
+      // user і profile ставимо разом, коли профіль прочитано: інакше наявному клієнту на повільній мережі показувалась анкета нового
       if (u) {
         // Збій мережі — повторюємо, доки не прочитаємо (раніше лишався вічний індикатор завантаження)
         let p
@@ -296,7 +306,7 @@ export default function App() {
           if (auth.currentUser?.uid !== u.uid) return
         }
         setProfile(p)
-        loadPush().then(m => m.requestNotificationPermission(u.uid)).catch(() => {})
+        setUser(u)
         // Зберігаємо реферальний код якщо є ?ref= в URL
         // Лише коли анкета вже є: інакше створили б порожній профіль і майстер отримав би «Новий клієнт» без імені й номера
         if (p?.name && !p.referredBy) {
@@ -307,11 +317,30 @@ export default function App() {
         }
       } else {
         setProfile(null)
+        setUser(null)
       }
       setLoading(false)
     })
     return unsub
   }, [tenantIid])
+
+  // Сповіщення — лише коли анкету заповнено (токен до анкети створював вузол клієнта без імені й телефону)
+  const hasName = !!profile?.name
+  useEffect(() => {
+    if (!user?.uid || !hasName) return
+    loadPush().then(m => m.requestNotificationPermission(user.uid)).catch(() => {})
+  }, [user?.uid, hasName])
+
+  // Натиснули на push, а вікно вже відкрите: сторінкою керує інший service worker, тож він просить перейти сам застосунок
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMsg = (e) => {
+      const url = e.data?.type === 'dp-open' && typeof e.data.url === 'string' ? e.data.url : ''
+      if (url.startsWith(window.location.origin + import.meta.env.BASE_URL)) window.location.assign(url)
+    }
+    navigator.serviceWorker.addEventListener('message', onMsg)
+    return () => navigator.serviceWorker.removeEventListener('message', onMsg)
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -430,7 +459,7 @@ export default function App() {
       {/* Авторизація */}
       <Route path="/auth" element={
         user && profile
-          ? <Navigate to="/cabinet" replace />
+          ? <Navigate to={peekRedirectAfterLogin()} replace />
           : <Auth user={user} profile={profile} onProfileSaved={reloadProfile} />
       } />
 
@@ -454,7 +483,7 @@ export default function App() {
       <div className={`update-banner${isUpdating ? ' update-banner--loading' : ''}`} onClick={updateServiceWorker}>
         {isUpdating
           ? <><span className="update-spinner" /> Оновлення...</>
-          : <>Доступне оновлення {APP_VERSION} — натисніть щоб оновити</>
+          : <>Доступне оновлення — натисніть, щоб оновити</>
         }
       </div>
     )}

@@ -1,5 +1,5 @@
-import { getMessaging, getToken, onMessage } from 'firebase/messaging'
-import { set } from 'firebase/database'
+import { deleteToken, getMessaging, getToken, onMessage } from 'firebase/messaging'
+import { remove, set } from 'firebase/database'
 import { app } from './config'
 import { iRef } from './db'
 import { DEMO } from '../demo/demoMode'
@@ -68,6 +68,17 @@ export async function requestNotificationPermission(uid) {
     console.error('FCM token error:', e)
     return null
   }
+}
+
+// Вихід з акаунта: цей пристрій більше не отримує сповіщень клієнта (наступним тут може увійти інша людина)
+export async function dropPushToken(uid) {
+  if (DEMO || !uid || !('Notification' in window) || Notification.permission !== 'granted') return
+  const deviceId = getDeviceId()
+  await Promise.allSettled([
+    remove(iRef(`users/${uid}/fcmTokens/${deviceId}`)),
+    remove(iRef(`studentTokens/${uid}/${deviceId}`)),
+    deleteToken(initMessaging()),
+  ])
 }
 
 export function onForegroundMessage(callback) {

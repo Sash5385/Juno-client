@@ -5,18 +5,20 @@ import { createPortal } from 'react-dom'
 import { useToast } from '../../hooks/useToast'
 import { useBackClose } from '../../hooks/useBackButton'
 import { dueLabel } from '../../utils/prepay'
-import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews, getCalToken, getCurrentIid, subscribeMasterSettings } from '../../firebase/db'
+import { cancelBooking, rateBooking, saveStudentNote, createBooking, claimSlot, subscribeSlotsForDate, getAdminSettings, subscribeMonthAvailability, setClientMaster, getClientMaster, subscribeMasters, saveReview, subscribeMyReviews, getCalToken, getCurrentIid, subscribeMasterSettings, getSlotsForDate, getAdminServices, getMyPackages, releaseClaim } from '../../firebase/db'
 import { formatDurHours } from '../../utils/format'
 import { normAddons, addonsLabel, bufferOf, rangeTaken } from '../../addons'
+import { normPackages, expiresLabel } from '../../packages'
 import { parseYMD, getMonthShort, getMonthGen, getMonthGrid, getMonthName, formatDateYMD, isPast, isSameDay } from '../../utils/date'
 import { LicenseContext } from '../../hooks/useLicense'
 import './BookingsTab.css'
 import './BookTab.css'
 import { money } from '../../currency'
-import { salonMs, salonNow } from '../../tz'
-import { mergeMasterSchedule } from '../../masterSettings'
-import { lunchForDate, isOffDay, tooCloseBooking } from '../../utils/bookingLimits'
+import { getTz, salonMs, salonNow } from '../../tz'
+import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
+import { lunchForDate, isOffDay, tooCloseBooking, stickyChecker, servicePriceOn } from '../../utils/bookingLimits'
 import { MetalIcon } from '../../MetalIcon'
+import { tr } from '../../i18n'
 import { hoursText, hoursAcc, minutesText, daysText } from '../../utils/units.js'
 import { debtOf } from '../../hooks/useBookings'
 
@@ -83,9 +85,9 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
 
   useEffect(() => {
     setMonthAvail({})
-    const unsub = subscribeMonthAvailability(viewMonth.getFullYear(), viewMonth.getMonth(), avail => setMonthAvail(avail))
+    const unsub = subscribeMonthAvailability(viewMonth.getFullYear(), viewMonth.getMonth(), avail => setMonthAvail(avail), { vip: isVipStudent, priv: isPrivateStudent })
     return unsub
-  }, [viewMonth])
+  }, [viewMonth, isVipStudent, isPrivateStudent])
 
   useEffect(() => {
     setSelectedTime(null) // час, обраний для іншого дня, тут може бути зайнятий або закритий
@@ -111,6 +113,12 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
     const [h, m] = time.split(':').map(Number)
     const startMin = h * 60 + m
     const endMin = startMin + durationHours * 60
+    // Кінець робочого дня: кожна наступна година запису має бути в сітці (як і для нового запису), крім цілісного довгого слота
+    if (!((slots[`slot${time.replace(':', '')}`]?.durMin || 0) >= durationHours * 60)) {
+      for (let min = startMin + 60; min < endMin; min += 60) {
+        if (!slots[`slot${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`]) return true
+      }
+    }
     if (Object.values(slots).some(s => {
       if (s.available !== false) return false
       const [sh, sm] = (s.time || '').split(':').map(Number)
@@ -121,7 +129,7 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
     return bufferMin > 0 && rangeTaken(slots, endMin, endMin + bufferMin, { ignoreClosed: true })
   }
 
-  const slotsList = useMemo(() => Object.values(slots)
+  const slotsList = useMemo(() => { const stickyOk = stickyChecker(adminSettings, slots, selectedDate); return Object.values(slots)
     .filter(s => s.time && !s.personal && !(s.adminBlocked && s.available !== false))
     .filter(s => !s.vipOnly || isVipStudent)
     .filter(s => !s.privateOnly || isPrivateStudent)
@@ -134,6 +142,7 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
       overlapBlocked: s.available !== false && wouldOverlap(s.time),
     }))
     .filter(s => !s.lunchBlocked)
+    .filter(s => s.available === false || stickyOk(Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3, 5)), durationHours * 60)) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   , [slots, adminSettings, durationHours, isVipStudent, isPrivateStudent, selectedDate])
 
@@ -149,8 +158,9 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
     const near = tooCloseBooking(bookings, formatDateYMD(selectedDate), pauseDays, booking.id)
     if (near) { showModalToast(`Між записами має бути щонайменше ${daysText(pauseDays)}. Ви вже записані на ${near.date.slice(8)}.${near.date.slice(5, 7)}.`); return }
     setSaving(true)
+    let claimed = false // зайняли новий час — якщо запис не створиться, звільняємо
+    const newDate = formatDateYMD(selectedDate)
     try {
-      const newDate = formatDateYMD(selectedDate)
 
       // Перерахунок надбавки за новими слотами + заборона VIP-годин для не-VIP
       const [nh, nm] = selectedTime.split(':').map(Number)
@@ -177,10 +187,34 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
       }
       // За пакетом ціну (лише допуслуги) і надбавку не чіпаємо
       const isPkg = !!booking.packageId && !booking.packageError
-      if (isPkg) newPrice = booking.price
+      if (isPkg) {
+        newPrice = booking.price
+        // Пакет має діяти й у новий день — інакше сервер не зможе списати візит
+        const pkg = normPackages(await getMyPackages(user.uid).catch(() => null)).find(p => p.id === booking.packageId)
+        if (pkg?.expiresAt && newDate > new Date(pkg.expiresAt).toLocaleDateString('sv-SE', { timeZone: getTz() })) {
+          showModalToast(`Пакет діє ${expiresLabel(pkg)} — оберіть ранішу дату`)
+          setSaving(false)
+          return
+        }
+      } else {
+        // Фіксована ціна слота діє лише для нього: на такий слот — його ціна, з такого — знову тариф послуги
+        const newFixed = slots[`slot${selectedTime.replace(':', '')}`]?.fixedPrice ?? null
+        const oldFixed = (await getSlotsForDate(booking.date).catch(() => ({})))?.[`slot${booking.time.replace(':', '')}`]?.fixedPrice ?? null
+        const extra = Number(booking.addonsPrice) || 0
+        if (newFixed != null) { newPrice = newFixed + extra; newSurcharge = 0 }
+        else if (oldFixed != null && booking.price === oldFixed + extra) {
+          const svc = mergeMasterServices(await getAdminServices().catch(() => []), masterMs).find(s => s.id === booking.serviceId)
+          if (svc) {
+            const hrs = durationHours - normAddons(booking.addons).reduce((s, a) => s + (Number(a.minutes) || 0), 0) / 60
+            const custom = profile?.customPrice > 0 ? Number(profile.customPrice) : null
+            const base = custom != null ? custom * hrs : servicePriceOn(svc, newDate) * (hrs / ((svc.duration || 60) / 60)) - (Number(profile?.discount) || 0) * hrs
+            newPrice = Math.max(0, Math.round(base + newSurcharge)) + extra
+          }
+        }
+      }
 
       // 1. Атомарно займаємо весь новий діапазон ДО скасування старого
-      const claimed = await claimSlot(newDate, selectedTime, durationHours, adminSettings.interval || 30, bufferMin)
+      claimed = await claimSlot(newDate, selectedTime, durationHours, adminSettings.interval || 30, bufferMin, booking.masterId || null)
       if (!claimed) {
         showModalToast('Цей слот щойно зайняли. Оберіть інший час.')
         setSaving(false)
@@ -209,11 +243,14 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
         phone: booking.phone,
         masterId: booking.masterId || undefined,
         rescheduledFrom: `${booking.date} ${booking.time}`,
+        studentNote: booking.studentNote || undefined,
       })
+      claimed = false
       // 3. Скасовуємо старий (відновлює старі слоти)
       await cancelBooking(user.uid, booking.id, { isReschedule: true })
       onDone()
     } catch (e) {
+      if (claimed) releaseClaim(newDate, selectedTime, durationHours, bufferMin, booking.masterId || null).catch(() => {})
       showModalToast('Помилка: ' + e.message)
     } finally {
       setSaving(false)
@@ -374,7 +411,8 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
   }
 
   const handleCancel = async (booking) => {
-    if (!cancelAllowed || hoursUntilLesson(booking) < cancelCutoff) {
+    if (!cancelAllowed) { showToast('Скасувати запис може лише майстер — напишіть йому.', 'error'); return }
+    if (hoursUntilLesson(booking) < cancelCutoff) {
       showToast(`Скасувати запис можна не пізніше ніж за ${hoursAcc(cancelCutoff)} до початку. Зверніться до майстра.`, 'error')
       return
     }
@@ -402,9 +440,10 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
       : null
     const cancelLocked = !cancelAllowed || hoursUntilLesson(b) < cancelCutoff
     const statusClass = b.status === 'confirmed' ? 'status-confirmed'
-      : b.status === 'cancelled' ? 'status-cancelled' : 'status-pending'
+      : b.status === 'cancelled' || b.status === 'noshow' ? 'status-cancelled' : 'status-pending'
     const statusText = b.status === 'confirmed' ? (isPast ? 'Завершено' : 'Підтверджено')
-      : b.status === 'cancelled' ? (b.cancelledBy === 'unpaid' ? 'Знято: без передоплати' : 'Скасовано') : 'Очікує'
+      : b.status === 'cancelled' ? (b.cancelledBy === 'unpaid' ? 'Знято: без передоплати' : 'Скасовано')
+      : b.status === 'noshow' ? 'Не прийшли' : 'Очікує підтвердження'
 
     return (
       <div key={b.id} id={'booking-' + b.id} className="booking-card">
@@ -427,12 +466,13 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
               </span>
             )}
           </div>
+          {b.packageId && b.packageError && b.status !== 'cancelled' && <div className="booking-meta" style={{color:'var(--gold)'}}>{`Пакет не списано: ${tr(b.packageError)}`}</div>}
           {b.packageId && !b.packageError && <div className="booking-meta"><span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="ticket" size={16}/>З пакета «{b.packageName}»</span></div>}
           {normAddons(b.addons).length > 0 && (
             <div className="booking-meta"><span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="plus" size={16}/>{addonsLabel(normAddons(b.addons))}</span></div>
           )}
           <div className="booking-chips">
-            <div className={`booking-status ${statusClass}`}>{b.status === 'confirmed' || b.status === 'cancelled' ? statusText : 'Очікує підтвердження'}</div>
+            <div className={`booking-status ${statusClass}`}>{statusText}</div>
             {b.isPaid && <div className="booking-status status-confirmed">✓ Оплачено</div>}
             {b.payStatus === 'paid' && b.status !== 'cancelled' && <div className="booking-status status-confirmed">Передоплату внесено</div>}
             {!isPast && b.status === 'confirmed' && lessonCountdown(b) && (
@@ -461,7 +501,8 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
               {b.instructorNote}
             </div>
           )}
-          {isPast && b.status === 'confirmed' && (
+          {/* Записи з архіву (старші за рік) змінити вже не можна — зірки лише для чинних */}
+          {isPast && b.status === 'confirmed' && !b.archived && (
             <div className="booking-rate">
               <span className="fg-muted">Оцінка:</span>
               {[1,2,3,4,5].map(star => (
@@ -499,6 +540,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
                 </div>
               </div>
             )
+            if (b.archived && !rv) return null
             if (rv) return (
               <div className="booking-meta">
                 <span style={{display:'inline-flex',alignItems:'center',gap:5}}><MetalIcon name="edit" size={16}/>{`Ваш відгук${rv.status === 'hidden' ? ' (прихований майстром)' : ''}: `}</span>{rv.text ? `«${rv.text}»` : ''}
@@ -563,7 +605,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
               <button
                 className="action-btn action-btn--metal"
                 aria-label="Скасувати"
-                title={cancelLocked ? `Скасування доступне не пізніше ніж за ${hoursAcc(cancelCutoff)}` : 'Скасувати'}
+                title={!cancelAllowed ? 'Скасувати запис може лише майстер — напишіть йому.' : cancelLocked ? `Скасування доступне не пізніше ніж за ${hoursAcc(cancelCutoff)}` : 'Скасувати'}
                 onClick={() => handleCancel(b)}
                 disabled={cancelLocked}
                 

@@ -5,7 +5,8 @@ function fmt(date, time, durationHours) {
   const [h, m] = time.split(':').map(Number)
   const startStr = `${y}${mo}${d}T${String(h).padStart(2,'0')}${String(m || 0).padStart(2,'0')}00`
   const endMin = h * 60 + (m || 0) + durationHours * 60
-  const endStr = `${y}${mo}${d}T${String(Math.floor(endMin / 60)).padStart(2,'0')}${String(endMin % 60).padStart(2,'0')}00`
+  // Кінець може припасти на наступну добу (23:30 + 1 год)
+  const endStr = new Date(Date.UTC(+y, +mo - 1, +d, 0, Math.round(endMin))).toISOString().slice(0, 19).replace(/[-:]/g, '')
   return { startStr, endStr }
 }
 
@@ -28,6 +29,7 @@ export function downloadICS(booking) {
   const { date, time, durationHours = 1, serviceName, id } = booking
   const start = salonMs(date, time)
   const utc = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const esc = (s) => String(s).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n') // кома чи крапка з комою в назві ламала файл
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -38,7 +40,7 @@ export function downloadICS(booking) {
     // багато календарів відкидають або зсувають, а «плаваючий» час зсувався б у клієнта з іншого поясу.
     `DTSTART:${utc(start)}`,
     `DTEND:${utc(start + durationHours * 3600000)}`,
-    `SUMMARY:${serviceName || 'Запис'}`,
+    `SUMMARY:${esc(serviceName || 'Запис')}`,
     'DESCRIPTION:Juno — запис з майстром',
     `UID:${id || date + time.replace(':', '')}@drivepad`,
     'END:VEVENT',

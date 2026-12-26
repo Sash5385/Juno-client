@@ -51,7 +51,8 @@ export function useBookings(uid, profile) {
     const now = Date.now()
     const up = bookings.filter(b => b.status !== 'cancelled' && lessonEndMs(b) > now)
     const done = bookings
-      .filter(b => lessonEndMs(b) <= now)
+      // Скасований майбутній запис — теж історія: інакше людина не бачила б його до самої дати візиту
+      .filter(b => lessonEndMs(b) <= now || (b.status === 'cancelled' && b.cancelledBy !== 'reschedule'))
       .sort((a, b) => new Date(`${b.date}T${b.time || '00:00'}`) - new Date(`${a.date}T${a.time || '00:00'}`))
     return { upcoming: up, completed: done }
     // eslint-disable-next-line react-hooks/exhaustive-deps

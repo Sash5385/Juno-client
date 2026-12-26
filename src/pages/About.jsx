@@ -14,7 +14,8 @@ function parseSlug(input) {
   const t = (input || '').trim()
   if (!t) return ''
   const m = t.match(/\/i\/([^/?#\s]+)/) || t.match(/[?&]i=([^&#\s]+)/)
-  return decodeURIComponent(m ? m[1] : t.replace(/^\/+|\/+$/g, ''))
+  const raw = m ? m[1] : t.replace(/^\/+|\/+$/g, '')
+  try { return decodeURIComponent(raw) } catch { return raw } // «100%» чи обрізане посилання
 }
 
 export default function About() {
@@ -43,7 +44,10 @@ export default function About() {
           <button
             className="fg-btn fg-btn--primary"
             disabled={!slug}
-            onClick={() => { window.location.href = import.meta.env.BASE_URL + 'i/' + encodeURIComponent(slug) }}
+            onClick={() => {
+              const salon = code.match(/\/s\/([a-z0-9-]{3,40})(?:[/?#\s]|$)/) // посилання спільної сторінки салону
+              window.location.href = import.meta.env.BASE_URL + (salon ? 's/' + salon[1] : 'i/' + encodeURIComponent(slug))
+            }}
           >Відкрити</button>
         </div>
 

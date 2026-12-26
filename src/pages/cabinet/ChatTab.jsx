@@ -130,7 +130,7 @@ function DirectChat({ user, profile, mid, title }) {
                 {!isMe && !isBroadcast && m.senderName && <div className="bubble-broadcast-label">{m.senderName}</div>}
                 <div className="bubble-text">{m.text}</div>
                 <div className="bubble-time">
-                    {m.editedAt ? `ред. ${fmtTime(m.editedAt)} · ` : ''}{m.time}
+                    {m.editedAt ? `ред. ${fmtTime(m.editedAt)} · ` : ''}{m.ts ? fmtTime(m.ts) : m.time}
                     {isMe && !m.broadcast && Date.now() - (m.ts || 0) < EDIT_WINDOW && (
                       <button className="bubble-edit" onClick={() => startEdit(m)} aria-label="Редагувати"><MetalIcon name="edit" size={14} color="currentColor"/></button>
                     )}

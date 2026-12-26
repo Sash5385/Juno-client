@@ -47,11 +47,12 @@ export default function SalonPage({ slug }) {
     ;(async () => {
       let salon
       let masters = []
+      let failed = false
       try {
         salon = (await get(ref(db, `salons/${slug}`))).val()
         if (salon) masters = await Promise.all(salonMasters(salon).map(m => loadMaster(m.iid)))
-      } catch { salon = null }
-      return { salon, masters }
+      } catch { salon = null; failed = true }
+      return { salon, masters, failed }
     })().then(r => { if (alive) setState({ loading: false, ...r }) })
     return () => { alive = false }
   }, [slug])
@@ -62,7 +63,8 @@ export default function SalonPage({ slug }) {
       <div className="pub-screen" style={{ display: 'flex', alignItems: 'center' }}>
         <div className="fg-page pub-center">
           <MetalIcon name="link" size={48}/>
-          <p className="fg-text" style={{ margin: 0 }}>Салон не знайдено. Перевірте посилання.</p>
+          <p className="fg-text" style={{ margin: 0 }}>{state.failed ? "Немає зв'язку з сервером. Перевірте інтернет і спробуйте ще раз." : 'Салон не знайдено. Перевірте посилання.'}</p>
+          {state.failed && <button className="fg-btn" onClick={() => window.location.reload()}>Спробувати ще раз</button>}
         </div>
       </div>
     )

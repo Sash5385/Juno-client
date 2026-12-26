@@ -27,7 +27,15 @@ export function safeRedirectPath(raw) {
   } catch { return null }
 }
 
+// Людина сама вийшла з акаунта: сторінку, з якої вийшла, для наступного входу не запам'ятовуємо
+let leaving = false
+export function forgetRedirectAfterLogin() {
+  leaving = true
+  try { localStorage.removeItem(KEY) } catch { /* сховище недоступне */ }
+}
+
 export function saveRedirectAfterLogin(pathname, search = '') {
+  if (leaving) return
   try { localStorage.setItem(KEY, buildRedirectTarget(pathname, search)) } catch { /* сховище недоступне */ }
 }
 
@@ -35,5 +43,13 @@ export function saveRedirectAfterLogin(pathname, search = '') {
 export function consumeRedirectAfterLogin(fallback = '/cabinet') {
   let raw = null
   try { raw = localStorage.getItem(KEY); localStorage.removeItem(KEY) } catch { /* сховище недоступне */ }
+  return safeRedirectPath(raw) || fallback
+}
+
+// Лише читає ціль (маршрут /auth, коли вхід завершився перенаправленням); прибирає її трохи згодом —
+// екран входу ще може прочитати її сам
+export function peekRedirectAfterLogin(fallback = '/cabinet') {
+  let raw = null
+  try { raw = localStorage.getItem(KEY); if (raw) setTimeout(() => { try { localStorage.removeItem(KEY) } catch { /* ignore */ } }, 3000) } catch { /* сховище недоступне */ }
   return safeRedirectPath(raw) || fallback
 }
