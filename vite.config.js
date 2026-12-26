@@ -43,9 +43,11 @@ function versionGuard() {
         // справжнім скиданням SW/кешів, а перезавантаження — після її кінця (anim).
         'var ov=window.__updOverlay;var anim=ov?ov.show(d.version):Promise.resolve();' +
         'function rl(){location.reload()}' +
-        // Якщо unregister/caches.delete зависне — все одно завершуємо оновлення через 2.5с.
+        // Якщо unregister/caches.delete зависне — все одно завершуємо оновлення через 8 с.
         'var done_=false;function done(){if(done_)return;done_=true;anim.then(rl,rl)}' +
-        'setTimeout(done,2500);' +
+        // Перезавантаження — лише коли старий SW уже знято: інакше браузер міг віддати сторінку через напівзнятий SW
+        // і показати «Немає зв'язку із сайтом». Запасний таймер — на випадок, коли unregister зависне.
+        'setTimeout(done,8000);' +
         'if("serviceWorker"in navigator){' +
         'navigator.serviceWorker.getRegistrations().then(function(rs){' +
         'return Promise.all(rs.filter(function(r){return new URL(r.scope).pathname.indexOf(window.__BASE)===0}).map(function(r){return r.unregister()}))})' +
@@ -148,8 +150,9 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
-        navigateFallback: BASE + 'index.html',
-        navigateFallbackDenylist: [/\/legal\//], // статичні сторінки оферти й політики — не підміняти застосунком
+        // Без navigateFallback: його відповідь із кешу ламала відкриття, якщо кеш стерли під час оновлення (ERR_FAILED).
+        // Відкриття сторінок веде правило html-navigations нижче (null — інакше плагін ставить index.html сам).
+        navigateFallback: null,
         // Без цього новий SW чекає, поки ВСІ вкладки/сесії PWA закриються, перш
         // ніж активуватись — а PWA на телефоні може роками не закриватись
         // повністю (лише згортатись). skipWaiting+clientsClaim: новий SW бере
@@ -160,6 +163,20 @@ export default defineConfig({
         // Невикористані великі картинки не завантажуємо заздалегідь при встановленні застосунку
         globIgnores: ['**/*i18n-dict-*.js', '**/instructor.png', '**/logo.png', '**/id4-hero.jpg'],
         runtimeCaching: [
+          {
+            // Відкриття сторінки: з мережі (свіжа версія), без мережі за 5 с — збережена копія; якщо й її нема —
+            // збережений застосунок. Порожньої помилки браузера («Немає зв'язку із сайтом») SW не віддає ніколи.
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && !/\/legal\//.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'html-navigations',
+              networkTimeoutSeconds: 5,
+              plugins: [{
+                handlerDidError: async () => (await caches.match(self.registration.scope + 'index.html', { ignoreSearch: true }))
+                  || fetch(self.registration.scope, { cache: 'reload' }).catch(() => Response.redirect(self.registration.scope, 302)),
+              }],
+            }
+          },
           {
             // Словник мови вантажиться лише тим, хто її обрав, і кешується після першого разу
             urlPattern: /\/assets\/_?i18n-dict-[^/]+\.js$/,
