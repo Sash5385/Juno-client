@@ -595,7 +595,7 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
         </div>
         {!isPast && b.status !== 'cancelled' && (
           <div className="booking-actions">
-            {!licenseReadOnly && !b.groupKey && rescheduleAllowed && <button className="action-btn action-btn--metal" title="Перенести" aria-label="Перенести" onClick={() => { if (hoursUntilLesson(b) < cancelCutoff) { showToast(`Перенести запис можна не пізніше ніж за ${hoursAcc(cancelCutoff)} до початку. Зверніться до майстра.`, 'error'); return } setRescheduleBooking(b) }}><MetalIcon name="swap" size={20}/><span className="act-cap">Перенести</span></button>}
+            {cancelConfirmId !== b.id && !licenseReadOnly && !b.groupKey && rescheduleAllowed && <button className="action-btn action-btn--metal" title="Перенести" aria-label="Перенести" onClick={() => { if (hoursUntilLesson(b) < cancelCutoff) { showToast(`Перенести запис можна не пізніше ніж за ${hoursAcc(cancelCutoff)} до початку. Зверніться до майстра.`, 'error'); return } setRescheduleBooking(b) }}><MetalIcon name="swap" size={20}/><span className="act-cap">Перенести</span></button>}
             {cancelConfirmId === b.id ? (
               <>
                 <button className="action-btn action-btn--danger" onClick={() => handleCancel(b)}>Так</button>
