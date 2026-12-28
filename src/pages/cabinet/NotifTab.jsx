@@ -137,7 +137,8 @@ export default function NotifTab({ user, onSeen }) {
                 <div className="notif-header">
                   <span className="notif-title">{cleanTitle(n.title)}</span>
                 </div>
-                {n.body && <div className="notif-text">{n.body}</div>}
+                {/* Текст уже мовою клієнта (сервер перекладає шаблон майстра) — DOM-переклад лише псував би його частинами */}
+                {n.body && <div className="notif-text" data-no-i18n data-notrans>{n.body}</div>}
                 <div className="notif-time">{n.date ? `${n.date} · ${n.time}` : fmtTs(n.ts)}</div>
               </div>
               <button className="notif-dismiss" onClick={() => clearNotification(user.uid, n.id)} aria-label="Видалити">✕</button>
