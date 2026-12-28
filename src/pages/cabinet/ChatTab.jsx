@@ -163,7 +163,7 @@ function DirectChat({ user, profile, mid, title }) {
             value={text}
             onChange={e => setText(e.target.value)}
             onKeyDown={handleKey}
-            placeholder="Напишіть повідомлення…"
+            placeholder="Повідомлення…"
             maxLength={4000}
             rows={1}
           />

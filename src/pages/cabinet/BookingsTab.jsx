@@ -47,8 +47,8 @@ function lessonCountdown(b) {
   const days = Math.floor(diff / 86400000)
   const hrs = Math.floor((diff % 86400000) / 3600000)
   const mins = Math.floor((diff % 3600000) / 60000)
-  if (days > 0) return `${daysText(days)} ${hoursText(hrs)}`
-  if (hrs > 0) return `${hoursText(hrs)} ${minutesText(mins)}`
+  if (days > 0) return hrs > 0 ? `${daysText(days)} ${hoursText(hrs)}` : daysText(days)
+  if (hrs > 0) return mins > 0 ? `${hoursText(hrs)} ${minutesText(mins)}` : hoursText(hrs)
   return minutesText(mins)
 }
 

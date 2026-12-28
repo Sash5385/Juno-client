@@ -60,7 +60,8 @@
 .svc-tile.selected { border-color: var(--sc); background: color-mix(in srgb, var(--sc) 12%, var(--glass)); }
 .svc-tile.locked { opacity: .4; cursor: not-allowed; }
 .svc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sc); margin-bottom: var(--sp-1); }
-.svc-title { font-size: var(--fs-md); font-weight: var(--fw-bold); line-height: 1.25; }
+.svc-title { font-size: var(--fs-md); font-weight: var(--fw-bold); line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 359px) { .svc-tile { padding-left: 4px; padding-right: 4px; } .svc-title { font-size: min(var(--fs-md), 14px); } } /* «Індивідуальний» торкався країв */
 .svc-dur { font-size: var(--fs-sm); font-weight: var(--fw-reg); color: var(--dim); }
 .svc-price { font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--text); }
 
@@ -109,8 +110,8 @@
 .cal-day.selected { background: linear-gradient(145deg, var(--acc-hi), var(--accent)); color: var(--on-accent, #06182e) !important; border-color: transparent; font-weight: var(--fw-bold); }
 .cal-day.today:not(.selected) { color: var(--gold); font-weight: var(--fw-bold); }
 .cal-day.today:not(.selected)::before { content: ''; position: absolute; inset: 1px; border-radius: var(--r-sm); border: 1.5px solid var(--gold); opacity: .7; pointer-events: none; }
-.cal-day.disabled { color: var(--faint); cursor: not-allowed; opacity: .55; }
-.cal-day.day-none:not(.selected) { color: var(--faint); font-weight: var(--fw-reg); opacity: .55; }
+.cal-day.disabled { color: var(--faint); cursor: not-allowed; opacity: .75; }
+.cal-day.day-none:not(.selected) { color: var(--faint); font-weight: var(--fw-reg); opacity: .75; }
 .cal-day.disabled.day-full { opacity: 1; }
 
 /* ── Час: рівна сітка 3 колонки ── */

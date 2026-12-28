@@ -39,6 +39,7 @@
 @media (min-width: 900px) {
   .cabinet-page { max-width: 1080px; }
   .cabinet-page > .botnav { position: fixed; left: 50%; right: auto; width: min(720px, 100%); transform: translateX(-50%); }
+  .cabinet-page > .botnav::before { left: 50%; right: auto; width: 100vw; transform: translateX(-50%); } /* панель вужча за сторінку — затемнення на всю ширину */
   .cab-page { max-width: 860px; }
   .cab-page:has(.book-tab) { max-width: 1040px; }
 }
@@ -82,9 +83,14 @@
   padding: 0 var(--sp-1) calc(var(--sp-2) + env(safe-area-inset-bottom));
 }
 .botnav > * { pointer-events: auto; }
+/* під панеллю й навколо неї прокручений текст гасне, а не «визирає» зрізаними рядками */
+.botnav::before {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(100% + 14px); pointer-events: none;
+  background: linear-gradient(to top, var(--bg) 0, color-mix(in srgb, var(--bg) 90%, transparent) 45%, transparent);
+}
 .botnav-inner {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible;
-  background: rgba(14,19,29,.88); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  background: rgba(14,19,29,.96); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--glass-bd); border-radius: var(--r-lg);
 }
 .botnav-btn {
