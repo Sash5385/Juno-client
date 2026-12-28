@@ -765,6 +765,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
           cutoffBlocked:  (() => {
             const hrs = Number(adminSettings.bookCutoffHours ?? 2) || 0 // не збережено — типові 2 год, як показує адмінка
             if (!hrs || !selectedDate) return false
+            if (Number(slot.offeredTo?.[user?.uid]?.until) > Date.now()) return false // запрошення з черги діє аж до початку
             const slotDt = new Date(selectedDate)
             slotDt.setHours(th, tm, 0, 0)
             return +salonNow() + hrs * 60 * 60 * 1000 > slotDt.getTime()

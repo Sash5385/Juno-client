@@ -367,6 +367,8 @@ async function cancelBookingRaw(uid, bookingId, isReschedule) {
   const snap = await get(iRef(`bookings/${uid}/${bookingId}`))
   const booking = snap.val()
   if (!booking) return
+  // Уже скасовано (майстром чи сервером), поки клієнт тиснув кнопку: слоти звільнив сервер, правила перезапис не пустять
+  if (booking.status === 'cancelled' && booking.cancelledBy !== (isReschedule ? 'reschedule' : 'student')) return
 
   await update(iRef(`bookings/${uid}/${bookingId}`), {
     status: 'cancelled',
