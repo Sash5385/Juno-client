@@ -763,7 +763,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
           overlapBlocked: slot.available !== false && !fitsAt(slot, addonTot.minutes),   // приєднання до групи (joinGroup) — слот уже зайнятий (available:false), тож тут не рахується
           // Обмеження "не пізніше ніж за N годин до запису" (налаштування адміна bookCutoffHours)
           cutoffBlocked:  (() => {
-            const hrs = adminSettings.bookCutoffHours || 0
+            const hrs = Number(adminSettings.bookCutoffHours ?? 2) || 0 // не збережено — типові 2 год, як показує адмінка
             if (!hrs || !selectedDate) return false
             const slotDt = new Date(selectedDate)
             slotDt.setHours(th, tm, 0, 0)

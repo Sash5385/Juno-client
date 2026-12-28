@@ -198,7 +198,7 @@ export async function getUpcomingFreeSlots(limit = 6) {
   await get(iRef('admin_settings/timeZone')).then(s => setTz(s.val())).catch(() => {}) // «сьогодні» — за часом салону
   // Показуємо лише те, на що справді можна записатись: не ближче за «не пізніше ніж за N годин» і в межах відкритого календаря
   const lim = async (k, def) => { try { const v = (await get(iRef(`admin_settings/${k}`))).val(); return v == null ? def : Number(v) || 0 } catch { return def } }
-  const [cutoffH, openDays] = await Promise.all([lim('bookCutoffHours', 0), lim('schoolCalendarOpenDays', 14)])
+  const [cutoffH, openDays] = await Promise.all([lim('bookCutoffHours', 2), lim('schoolCalendarOpenDays', 14)])
   const now = salonNow()
   const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   // Лише дати від сьогодні (ключі YYYY-MM-DD), а не слоти за всю історію

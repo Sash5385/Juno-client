@@ -134,7 +134,7 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
     .filter(s => !s.vipOnly || isVipStudent)
     .filter(s => !s.privateOnly || isPrivateStudent)
     // Ті самі обмеження, що й для нового запису: не в минулому і не пізніше ніж за N годин до початку
-    .filter(s => selectedDate && salonMs(formatDateYMD(selectedDate), s.time) > Date.now() + (adminSettings.bookCutoffHours || 0) * 3600000)
+    .filter(s => selectedDate && salonMs(formatDateYMD(selectedDate), s.time) > Date.now() + (Number(adminSettings.bookCutoffHours ?? 2) || 0) * 3600000)
     .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
     .map(s => ({
       ...s,
@@ -393,9 +393,9 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
   useEffect(() => { getCalToken(user.uid).then(t => setCalSynced(!!t)).catch(() => setCalSynced(true)) }, [user.uid])
   const [noteDraft, setNoteDraft] = useState('')
   const [toast, setToast] = useState(null)
-  const [adminCfg, setAdminCfg] = useState({ bookCutoffHours: 24, studentCanCancel: true })
+  const [adminCfg, setAdminCfg] = useState({ bookCutoffHours: 2, studentCanCancel: true })
   useEffect(() => { getAdminSettings().then(s => setAdminCfg(s)).catch(() => {}) }, [])
-  const cancelCutoff = adminCfg.bookCutoffHours ?? 24
+  const cancelCutoff = Number(adminCfg.bookCutoffHours ?? 2) || 0 // типові 2 год — як показує адмінка, доки майстер не зберіг налаштування
   const cancelAllowed = adminCfg.studentCanCancel !== false
   const rescheduleAllowed = adminCfg.studentCanReschedule !== false // окремий дозвіл від скасування
   const totalDebt = useMemo(

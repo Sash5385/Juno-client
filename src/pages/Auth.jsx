@@ -58,7 +58,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
   const salonOn = useSalonMode()
   // Умови скасування беруть реальну політику майстра (bookCutoffHours); поки не завантажилась — типові 24 години
   const [cutoffH, setCutoffH] = useState(null)
-  useEffect(() => { getAdminSettings().then(s => { const h = Number(s?.bookCutoffHours); if (Number.isFinite(h) && h >= 0) setCutoffH(h) }).catch(() => {}) }, [])
+  useEffect(() => { getAdminSettings().then(s => { const h = Number(s?.bookCutoffHours ?? 2); if (Number.isFinite(h) && h >= 0) setCutoffH(h) }).catch(() => {}) }, [])
   const cutWhen = cutoffH == null || cutoffH === 24 ? 'не пізніше ніж за 24 години до початку'
     : cutoffH === 0 ? 'у будь-який час до початку' : `не пізніше ніж за ${hoursAcc(cutoffH)} до початку`
 
