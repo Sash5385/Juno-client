@@ -1113,15 +1113,15 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
                           <div style={{fontSize:'var(--fs-xs)', opacity:0.75}}>обід</div>
                         ) : isVipLocked ? (
                           <div style={{fontSize:'var(--fs-xs)', opacity:0.75}}><MetalIcon name="crown" size={16}/></div>
-                        ) : isTakenByOthers || isOverlap ? (
-                          <div style={{fontSize:'var(--fs-xs)', opacity:0.85}}>зайнято</div>
-                        ) : slot.totalSurcharge ? (
-                          <div className="slot-sur" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{money(slot.totalPrice)}</div>
-                        ) : isMyQueue ? (
+                        ) : isMyQueue ? ( /* до «зайнято»: черга буває лише на зайнятий час */
                           <div className="slot-queue">
                             <MetalIcon name="user" size={10} color="currentColor"/>
                             <span className="slot-queue-num">{`ти ${q.position}-й`}</span>
                           </div>
+                        ) : isTakenByOthers || isOverlap ? (
+                          <div style={{fontSize:'var(--fs-xs)', opacity:0.85}}>зайнято</div>
+                        ) : slot.totalSurcharge ? (
+                          <div className="slot-sur" style={{fontSize:'var(--fs-xs)', fontWeight:'var(--fw-bold)'}}>{money(slot.totalPrice)}</div>
                         ) : q?.count > 0 ? (
                           <QueueIcons n={q.count} />
                         ) : (
