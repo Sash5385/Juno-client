@@ -9,6 +9,7 @@ import { useToast } from '../../hooks/useToast'
 import { useSalonMode } from '../../hooks/useSalonMode'
 import './ChatTab.css'
 import { MetalIcon } from '../../MetalIcon'
+import { tr } from '../../i18n'
 
 // Редагувати можна свої повідомлення протягом доби
 const EDIT_WINDOW = 24 * 60 * 60 * 1000
@@ -147,7 +148,7 @@ function DirectChat({ user, profile, mid, title }) {
         <div className="chat-quick">
           {/* «Скасовую» тут не пропонуємо: повідомлення не скасовує запис (це — «Мої записи» → «Скасувати») */}
           {['Підтверджую ✅','Запізнюся ⏱','Дякую! 🙏','Коли наступний запис?'].map(q => (
-            <button key={q} className="chat-quick-btn" onClick={() => setText(q)}>{q}</button>
+            <button key={q} className="chat-quick-btn" onClick={() => setText(tr(q))}>{q}</button>
           ))}
         </div>
         {editing && (

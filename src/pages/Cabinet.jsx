@@ -274,7 +274,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
               <circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>
             </svg>
           </div>
-          <div className="botnav-lbl">Мої записи</div>
+          <div className="botnav-lbl" data-menu="">Мої записи</div>
           {newBookings > 0 && (
             <div className="botnav-badge">{newBookings}</div>
           )}
@@ -286,7 +286,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
               <polyline points="12 7 12 12 15 14"/>
             </svg>
           </div>
-          <div className="botnav-lbl">Черга</div>
+          <div className="botnav-lbl" data-menu="">Черга</div>
           {userQueue.length > 0 && (
             <div className="botnav-badge">{userQueue.length}</div>
           )}
@@ -306,7 +306,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
           </div>
-          <div className="botnav-lbl">Чат</div>
+          <div className="botnav-lbl" data-menu="">Чат</div>
           {unreadChat > 0 && (
             <div className="botnav-badge">{unreadChat}</div>
           )}
@@ -317,7 +317,7 @@ export default function Cabinet({ user, profile, onProfileUpdate }) {
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
           </div>
-          <div className="botnav-lbl">Події</div>
+          <div className="botnav-lbl" data-menu="">Події</div>
           {unreadNotifs > 0 && (
             <div className="botnav-badge">{unreadNotifs}</div>
           )}

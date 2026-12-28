@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app'
 import { getAuth, connectAuthEmulator } from 'firebase/auth'
 import { getDatabase, goOffline, connectDatabaseEmulator } from 'firebase/database'
 import { DEMO, DEMO_USER } from '../demo/demoMode'
+import { detectLang } from '../i18n'
 
 // Беремо з .env (Vite автоматично підставляє import.meta.env.VITE_*)
 // Якщо .env немає — fallback на дефолти (треба підставити вручну)
@@ -42,6 +43,7 @@ const demoAuth = {
   signOut: async () => {},
 }
 export const auth = DEMO ? demoAuth : getAuth(app)
+if (!DEMO) auth.languageCode = detectLang() // листи й SMS Firebase — мовою інтерфейсу
 export const db = getDatabase(app)
 if (DEMO) goOffline(db) // демо: жодних з'єднань зі справжньою базою
 // Лише для e2e-тестів (збірка з VITE_EMULATOR=1): локальні емулятори Firebase замість справжніх Auth/бази

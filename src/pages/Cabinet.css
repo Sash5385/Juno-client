@@ -75,7 +75,7 @@
   border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent, #06182e);
   font-size: var(--fs-xs); font-weight: var(--fw-bold); line-height: 1;
 }
-@media (max-width: 359px) { .cab-title { font-size: var(--fs-md); } .cab-topbar .cab-icon-btn { width: 36px; height: 36px; } }
+@media (max-width: 359px) { .cab-title { font-size: var(--fs-md); letter-spacing: -0.4px; } .cab-topbar .cab-icon-btn { width: 36px; height: 36px; } }
 
 /* ── НИЖНЄ МЕНЮ: 5 рівних комірок, один шрифт підписів ── */
 .botnav {
