@@ -406,7 +406,7 @@ export default function ProfileTab({ user, profile, onProfileUpdate }) {
 
       <div className="pf-account">
         <PasskeySettings/>
-        <a className="pf-btn" href={getLang() === 'uk' ? 'https://juno-booking.web.app/help#client' : 'https://juno-booking.web.app/en/help#client'} target="_blank" rel="noopener noreferrer" style={{textDecoration:'none'}}><MetalIcon name="info" size={20}/>Як користуватися</a>
+        <a className="pf-btn" href={`https://juno-booking.web.app${{ uk: '', pl: '/pl' }[getLang()] ?? '/en'}/help#client`} target="_blank" rel="noopener noreferrer" style={{textDecoration:'none'}}><MetalIcon name="info" size={20}/>Як користуватися</a>
         <FeedbackButton showToast={showToast}/>
         <button className="pf-btn" onClick={() => setLogoutOpen(true)}>Вийти з акаунта</button>
         {!delOpen ? (
