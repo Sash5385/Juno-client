@@ -142,7 +142,8 @@ export default defineConfig({
             options: { cacheName: 'i18n-dict', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 60 } }
           },
           {
-            urlPattern: ({ url }) => url.pathname === BASE + 'manifest.json',
+            // Лише вираз: у sw.js немає змінних цього файлу (раніше тут був BASE — і всі правила нижче не працювали)
+            urlPattern: /\/manifest\.json$/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'manifest-cache',
