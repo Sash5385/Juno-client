@@ -1,3 +1,4 @@
+import { useUpdateHold } from '../../hooks/useAppUpdate'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { getLang } from '../../i18n'
 import Hint from './Hint'
@@ -129,6 +130,7 @@ export default function BookTab({ user, profile, bookingsData, notifParams, onOp
   const [submitting, setSubmitting] = useState(false)
   const [successData, setSuccessData] = useState(null) // {type:'booking'|'queue', date, time, service, duration}
   const [studentNote, setStudentNote] = useState("")
+  useUpdateHold(!!selectedTime || !!dialogSlot || submitting || intakeOpen) // обрано час — оновлення почекає
 
   // Інша послуга — інша тривалість: обраний час може її не вміщати, тож обираємо знову (крім першого завантаження — час із посилання)
   const prevSvcId = useRef(null)

@@ -1,3 +1,4 @@
+import { useUpdateHold } from '../hooks/useAppUpdate'
 import LangButton from "../i18n/LangButton";
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
@@ -325,6 +326,7 @@ export default function Auth({ user, profile, onProfileSaved }) {
   const [tgLoading, setTgLoading] = useState(false)
   const [tgWait, setTgWait] = useState(null) // { bot, code } — чекаємо підтвердження в боті
   const [tgError, setTgError] = useState('')
+  useUpdateHold(step === 'sms' || step === 'survey' || !!tgWait) // чекаємо код чи анкету — не перезавантажуємо
   const tgRun = useRef(0)
   useEffect(() => () => { tgRun.current++ }, [])
   const openTelegram = (w) => window.open(telegramLoginUrl(w.bot, w.code), '_blank', 'noopener')
