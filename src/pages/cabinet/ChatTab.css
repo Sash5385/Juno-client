@@ -58,3 +58,14 @@
 .chat-textarea::placeholder { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* один рядок: другий обрізався */
 .chat-send-btn { width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--r-md); border: 1px solid var(--glass-bd); cursor: pointer; display: flex; align-items: center; justify-content: center; background: var(--glass-hi); color: var(--faint); }
 .chat-send-btn.active { background: linear-gradient(145deg, var(--acc-hi), var(--accent)); color: var(--on-accent, #06182e); border-color: transparent; }
+
+/* Телефон горизонтально: без швидких фраз і статусу, інакше на самі повідомлення не лишається місця */
+@media (max-height: 480px) {
+  .chat-tab { padding-top: var(--sp-2); padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .chat-inner { gap: var(--sp-1); }
+  .chat-header { padding: var(--sp-1) var(--sp-3); }
+  .chat-instructor-status, .chat-quick { display: none; }
+  .chat-instructor-avatar, .chat-more-btn { width: 34px; height: 34px; }
+  .chat-input-area { padding-top: var(--sp-1); }
+  .chat-input-box { padding-block: 2px; }
+}

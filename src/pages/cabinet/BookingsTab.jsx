@@ -18,7 +18,7 @@ import { getTz, salonMs, salonNow } from '../../tz'
 import { mergeMasterSchedule, mergeMasterServices } from '../../masterSettings'
 import { lunchForDate, isOffDay, tooCloseBooking, stickyChecker, servicePriceOn } from '../../utils/bookingLimits'
 import { MetalIcon } from '../../MetalIcon'
-import { tr } from '../../i18n'
+import { tr, getLang } from '../../i18n'
 import { hoursText, hoursAcc, minutesText, daysText } from '../../utils/units.js'
 import { debtOf } from '../../hooks/useBookings'
 
@@ -265,7 +265,7 @@ function RescheduleModal({ booking, bookings, user, profile, onClose, onDone }) 
         <div className="dialog-handle" />
         <div className="dialog-title"><span style={{display:'inline-flex',alignItems:'center',gap:7}}><MetalIcon name="calendar" size={20}/>Перенести запис</span></div>
         <div className="dialog-sub">
-          {[booking.serviceName, `${fmtLongDate(booking.date)}, ${booking.time}`].filter(Boolean).join(' · ')}
+          {booking.serviceName && <><span>{booking.serviceName}</span>{' · '}</>}{`${fmtLongDate(booking.date)}, ${booking.time}`}
         </div>
 
         <div className="win-cols">
@@ -535,8 +535,8 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
                   onChange={e => setReviewDraft(d => ({ ...d, text: e.target.value }))}
                   className="fg-input booking-ta"/>
                 <div className="fg-grid-2">
-                  <button className="fg-btn" onClick={() => setReviewDraft(null)}>Скасувати</button>
-                  <button className="fg-btn fg-btn--primary" disabled={!reviewDraft.rating || reviewSaving} onClick={() => submitReview(b)}>{reviewSaving ? 'Надсилаємо…' : 'Надіслати відгук'}</button>
+                  <button className="fg-btn booking-rv-btn" onClick={() => setReviewDraft(null)}>Скасувати</button>
+                  <button className="fg-btn fg-btn--primary booking-rv-btn" disabled={!reviewDraft.rating || reviewSaving} onClick={() => submitReview(b)}>{reviewSaving ? 'Надсилаємо…' : 'Надіслати'}</button>
                 </div>
               </div>
             )
@@ -604,12 +604,12 @@ export default function BookingsTab({ user, profile, bookingsData, onOpenCalenda
             ) : (
               <button
                 className="action-btn action-btn--metal"
-                aria-label="Скасувати"
+                aria-label={getLang() === 'de' ? 'Stornieren' : 'Скасувати'}
                 title={!cancelAllowed ? 'Скасувати запис може лише майстер — напишіть йому.' : cancelLocked ? `Скасування доступне не пізніше ніж за ${hoursAcc(cancelCutoff)}` : 'Скасувати'}
                 onClick={() => handleCancel(b)}
                 disabled={cancelLocked}
                 
-              ><MetalIcon name="cross" size={20}/><span className="act-cap">Скасувати</span></button>
+              ><MetalIcon name="cross" size={20}/><span className="act-cap">{getLang() === 'de' ? 'Stornieren' : 'Скасувати'}</span></button>
             )}
           </div>
         )}

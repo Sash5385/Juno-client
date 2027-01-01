@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import "./ConfirmDialog.css";
 
 // Власна модалка підтвердження замість window.confirm (єдиний стиль із палітрою)
@@ -10,7 +11,8 @@ export default function ConfirmDialog({ open, title, text, confirmLabel = "Та�
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onCancel]);
   if (!open) return null;
-  return (
+  // Портал: вікно поверх нижнього меню й по центру екрана, незалежно від прокрутки вкладки
+  return createPortal(
     <div className="cfm-backdrop" onClick={onCancel} role="presentation">
       <div className="cfm-box" role="alertdialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
         <div className="cfm-title">{title}</div>
@@ -20,6 +22,7 @@ export default function ConfirmDialog({ open, title, text, confirmLabel = "Та�
           <button type="button" className={`cfm-btn ${danger ? "cfm-btn--danger" : "cfm-btn--primary"}`} onClick={onConfirm} autoFocus>{confirmLabel}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

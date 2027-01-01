@@ -80,7 +80,7 @@ export default function QueueTab({ user, profile }) {
         <div className="empty-state-emoji"><MetalIcon name="hourglass" size={48}/></div>
         <div className="empty-state-title">Черга порожня</div>
         <div className="empty-state-desc">
-          Коли слот зайнятий — натисніть на нього<br/>і станьте у чергу. Ми повідомимо, коли місце звільниться.
+          Коли слот зайнятий — натисніть на нього{' '}і станьте у чергу. Ми повідомимо, коли місце звільниться.
         </div>
       </div>
     )

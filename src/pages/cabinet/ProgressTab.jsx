@@ -37,7 +37,7 @@ export default function ProgressTab({ user, profile, bookingsData }) {
         const tomorrowDate = salonNow(); tomorrowDate.setDate(tomorrowDate.getDate()+1);
         const isToday = next.date === today;
         const isTomorrow = next.date === tomorrowDate.toLocaleDateString('sv-SE');
-        const dayLabel = isToday ? 'Сьогодні' : isTomorrow ? 'Завтра' : `${parseInt(dd)}.${parseInt(mm)}`;
+        const dayLabel = isToday ? 'Сьогодні' : isTomorrow ? 'Завтра' : `${dd}.${mm}`;
         return (
           <div className="fg-card fg-card--accent">
             <div className="fg-row">
@@ -74,7 +74,7 @@ export default function ProgressTab({ user, profile, bookingsData }) {
               <MetalIcon name="medal" size={28}/>
               <div className="fg-grow">
                 <div className="fg-label">Останній запис</div>
-                <div className="fg-h2">{parseInt(dd)}.{parseInt(mm)}{last.time ? ` · ${last.time}` : ''}</div>
+                <div className="fg-h2">{`${dd}.${mm}`}{last.time ? ` · ${last.time}` : ''}</div>
                 {last.serviceName && <div className="fg-muted" style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{last.serviceName}</div>}
               </div>
               {last.rating > 0 && (
