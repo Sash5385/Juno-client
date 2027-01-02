@@ -6,7 +6,7 @@ import "./ConfirmDialog.css";
 export default function ConfirmDialog({ open, title, text, confirmLabel = "Так", cancelLabel = "Скасувати", danger = false, onConfirm, onCancel }) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => { if (e.key === "Escape") onCancel?.(); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); onCancel?.(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onCancel]);

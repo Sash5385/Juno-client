@@ -28,3 +28,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>,
 )
+
+// Esc закриває верхнє вікно — так само, як дотик до затемненого фону
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return
+  // після власних обробників вікон: підтвердження чи фото поверх закриваються самі (preventDefault)
+  setTimeout(() => {
+    if (e.defaultPrevented) return
+    const b = [...document.querySelectorAll('.dialog-backdrop.show')].pop()
+    if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+})

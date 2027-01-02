@@ -36,7 +36,7 @@ export default function FeedbackButton({ showToast }) {
   const close = () => { if (!busy) setOpen(false); };
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => { if (e.key === "Escape" && !busy) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); if (!busy) setOpen(false); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, busy]);

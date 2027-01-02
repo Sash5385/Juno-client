@@ -197,6 +197,7 @@
 .dialog-info-row .lbl { color: var(--dim); }
 .dialog-info-row .val { font-weight: var(--fw-bold); text-align: right; min-width: 0; }
 .dialog-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.dialog-actions > :only-child { grid-column: 1 / -1; }
 .dialog-btn {
   height: var(--ctl-h); min-width: 0; padding: 0 var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--glass-bd); cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: var(--sp-2);

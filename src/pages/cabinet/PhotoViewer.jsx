@@ -8,7 +8,7 @@ export default function PhotoViewer({ photos, index = 0, title, onClose }) {
   const n = photos.length
   const go = (d) => setI(v => (v + d + n) % n)
   useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') onClose(); else if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1) }
+    const k = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } else if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1) }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   })
